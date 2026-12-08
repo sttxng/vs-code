@@ -1,0 +1,973 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Form Coach</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: ส่วนหัว + ตัวกรองท่า -> ตัวเลขหลัก (hero + 4 ช่อง) -> คุณภาพท่า | แจ้งเตือน -> กราฟมุมรายท่า -> ตารางทีละครั้ง */
+:root {
+  color-scheme: light;
+  --page: #f9f9f7;
+  --surface: #fcfcfb;
+  --ink: #0b0b0b;
+  --ink-2: #52514e;
+  --ink-3: #898781;
+  --grid: #e1e0d9;
+  --axis: #c3c2b7;
+  --ring: rgba(11, 11, 11, 0.10);
+  --s1: #2a78d6;
+  --good: #0ca30c;
+  --warn: #fab219;
+  --crit: #d03b3b;
+  --font: system-ui, -apple-system, "Segoe UI", "Leelawadee UI", "Noto Sans Thai", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0d0d0d;
+    --surface: #1a1a19;
+    --ink: #f0efec;
+    --ink-2: #c3c2b7;
+    --ink-3: #898781;
+    --grid: #2c2c2a;
+    --axis: #383835;
+    --ring: rgba(255, 255, 255, 0.10);
+    --s1: #3987e5;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d0d0d;
+  --surface: #1a1a19;
+  --ink: #f0efec;
+  --ink-2: #c3c2b7;
+  --ink-3: #898781;
+  --grid: #2c2c2a;
+  --axis: #383835;
+  --ring: rgba(255, 255, 255, 0.10);
+  --s1: #3987e5;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.5;
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+h1, h2, h3, p { margin: 0; }
+.wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* header */
+.top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; }
+.title { min-width: 0; }
+h1 { font-size: 24px; font-weight: 650; letter-spacing: -0.01em; }
+.srcline { color: var(--ink-2); font-size: 13px; margin-top: 2px; overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.badge { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--axis); color: var(--ink-2); }
+.btn { display: inline-block; font: inherit; font-size: 13px; font-weight: 600; padding: 7px 14px; border-radius: 8px; border: 0; cursor: pointer; background: var(--ink); color: var(--surface); }
+.btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--axis); }
+.btn:hover { opacity: 0.88; }
+.sr:focus-visible + .btn { outline: 2px solid var(--s1); outline-offset: 2px; }
+.err { background: var(--surface); box-shadow: inset 0 0 0 1px var(--crit); color: var(--ink); padding: 10px 14px; border-radius: 8px; }
+
+/* filters */
+.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font: inherit; font-size: 13px; padding: 6px 14px; border-radius: 999px; border: 0; cursor: pointer; background: transparent; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--axis); }
+.chip:hover { background: var(--grid); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--surface); box-shadow: none; }
+
+/* cards */
+.card { background: var(--surface); border-radius: 12px; padding: 16px; box-shadow: 0 0 0 1px var(--ring); min-width: 0; }
+h2 { font-size: 16px; font-weight: 650; }
+.sub { color: var(--ink-2); font-size: 13px; margin: 2px 0 12px; }
+.empty { color: var(--ink-3); font-size: 13px; padding: 8px 0; }
+
+/* kpis */
+.kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.hero { grid-column: span 2; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.tile { display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.lbl { font-size: 13px; color: var(--ink-2); }
+.hv { font-size: 56px; line-height: 1.05; font-weight: 650; letter-spacing: -0.02em; }
+.hs { font-size: 13px; color: var(--ink-2); }
+.tv2 { font-size: 28px; line-height: 1.15; font-weight: 650; }
+.tv2 small { font-size: 13px; font-weight: 500; color: var(--ink-2); margin-left: 4px; }
+
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+
+/* legend + quality bars */
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 12px; font-size: 12px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.qrow { display: grid; grid-template-columns: 112px minmax(0, 1fr) 28px; gap: 10px; align-items: center; padding: 6px 0; }
+.qlbl { font-size: 13px; overflow-wrap: anywhere; }
+.qtrack { min-width: 0; }
+.qbar { display: flex; gap: 2px; height: 20px; }
+.qseg { display: flex; align-items: center; padding-left: 6px; font-size: 12px; font-weight: 600; min-width: 0; }
+.qseg:last-child { border-radius: 0 4px 4px 0; }
+.qseg:hover { filter: brightness(1.12); }
+.q-clean { background: var(--good); color: #fff; }
+.q-flag { background: var(--warn); color: #0b0b0b; }
+.q-miss { background: var(--crit); color: #fff; }
+.qtot { font-size: 13px; color: var(--ink-2); text-align: right; font-variant-numeric: tabular-nums; }
+
+/* alerts */
+.arow { padding: 6px 0; }
+.aname { font-size: 13px; overflow-wrap: anywhere; }
+.aex { font-size: 12px; color: var(--ink-3); margin-left: 6px; }
+.abar { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.afill { flex: 0 0 auto; height: 14px; min-width: 4px; background: var(--s1); border-radius: 0 4px 4px 0; }
+.afill:hover { filter: brightness(1.12); }
+.aval { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.advice { margin-top: 12px; padding-top: 12px; box-shadow: 0 -1px 0 var(--grid); font-size: 13px; color: var(--ink-2); }
+.advice strong { color: var(--ink); font-weight: 650; }
+
+/* traces */
+.sec { margin-bottom: 0; }
+.traces { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.thead { margin-bottom: 8px; display: flex; flex-wrap: wrap; gap: 2px 12px; justify-content: space-between; align-items: baseline; }
+.refkey { font-size: 12px; color: var(--ink-2); display: inline-flex; align-items: center; gap: 6px; }
+.refkey i { width: 16px; height: 0; border-top: 1.5px solid var(--ink-2); display: inline-block; }
+h3 { font-size: 14px; font-weight: 650; }
+.tsub { font-size: 12px; color: var(--ink-2); }
+.plot svg { display: block; max-width: 100%; touch-action: pan-y; }
+.grid { stroke: var(--grid); stroke-width: 1; }
+.axis { stroke: var(--axis); stroke-width: 1; }
+.axt { fill: var(--ink-3); font-size: 11px; font-family: var(--font); }
+.ref { stroke: var(--ink-2); stroke-width: 1.5; }
+.reft { fill: var(--ink-2); font-size: 11px; font-family: var(--font); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.ln { fill: none; stroke: var(--s1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
+.mk { stroke: var(--surface); stroke-width: 2; pointer-events: none; }
+.m-clean { fill: var(--good); }
+.m-flag { fill: var(--warn); }
+.m-miss { fill: var(--crit); }
+.xh { stroke: var(--ink-3); stroke-width: 1; pointer-events: none; }
+.xd { fill: var(--s1); stroke: var(--surface); stroke-width: 2; pointer-events: none; }
+
+/* log table */
+details.card > summary { cursor: pointer; font-weight: 650; font-size: 15px; }
+.tablewrap { overflow-x: auto; margin-top: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 420px; }
+th { text-align: left; font-weight: 600; color: var(--ink-2); padding: 6px 10px; box-shadow: inset 0 -1px 0 var(--axis); }
+td { padding: 7px 10px; box-shadow: inset 0 -1px 0 var(--grid); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.pill { display: inline-flex; align-items: center; gap: 6px; }
+.ic { width: 16px; height: 16px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 11px; font-weight: 700; line-height: 1; }
+.ic.clean { background: var(--good); color: #fff; }
+.ic.flag { background: var(--warn); color: #0b0b0b; }
+.ic.miss { background: var(--crit); color: #fff; }
+
+/* session picker + trend charts */
+.controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; }
+.picker { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
+select { font: inherit; font-size: 13px; color: var(--ink); background: var(--surface); border: 0; box-shadow: inset 0 0 0 1px var(--axis); border-radius: 8px; padding: 6px 10px; max-width: 100%; }
+.two.one { grid-template-columns: minmax(0, 1fr); }
+.card .plot { margin-top: 8px; }
+.hot { cursor: pointer; }
+.tp { fill: var(--s1); stroke: var(--surface); stroke-width: 2; pointer-events: none; }
+.selring { fill: none; stroke: var(--ink-2); stroke-width: 1.5; pointer-events: none; }
+.vlt { fill: var(--ink-2); font-size: 12px; font-weight: 600; font-family: var(--font); pointer-events: none; }
+.selwash { fill: var(--grid); opacity: 0.55; pointer-events: none; }
+.col { cursor: pointer; }
+.col:hover { filter: brightness(1.12); }
+.col-clean { fill: var(--good); }
+.col-flag { fill: var(--warn); }
+.col-miss { fill: var(--crit); }
+.kf { pointer-events: none; }
+
+/* tooltip */
+.tip { position: fixed; z-index: 50; left: 0; top: 0; pointer-events: none; background: var(--ink); color: var(--surface); padding: 6px 10px; border-radius: 8px; font-size: 12px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); max-width: 240px; }
+.tip .tvv { font-size: 15px; font-weight: 650; line-height: 1.2; }
+.tip .tll { opacity: 0.85; }
+
+@media (max-width: 900px) {
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero { grid-column: span 2; }
+  .two { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  .hv { font-size: 48px; }
+  .qrow { grid-template-columns: 88px minmax(0, 1fr) 24px; }
+}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="title">
+      <h1>Form Coach</h1>
+      <p class="srcline" id="srcline"></p>
+    </div>
+    <div class="actions">
+      <span class="badge" id="badge"></span>
+      <input id="file" class="sr" type="file" accept=".json,application/json" multiple>
+      <label class="btn" for="file">โหลดไฟล์ผลซ้อม</label>
+      <button class="btn ghost" id="useSample" type="button" hidden>ดูข้อมูลตัวอย่าง</button>
+    </div>
+  </header>
+
+  <div class="err" id="err" role="alert" hidden></div>
+  <div class="controls">
+    <nav class="filters" id="filters" aria-label="กรองตามท่า"></nav>
+    <div class="picker" id="picker" hidden><label for="sess">ดูรายละเอียดของวันที่</label><select id="sess"></select></div>
+  </div>
+
+  <section class="kpis" id="kpis" aria-label="สรุปผลการซ้อม"></section>
+
+  <section id="trend" hidden aria-labelledby="h-r">
+    <h2 id="h-r" class="sec">เปรียบเทียบระหว่างวัน</h2>
+    <p class="sub" id="trendsub"></p>
+    <div class="two" id="trendgrid">
+      <div class="card">
+        <h3 id="trh1"></h3>
+        <p class="tsub" id="trs1"></p>
+        <div class="plot" id="trend1"></div>
+      </div>
+      <div class="card" id="trend2card">
+        <h3>จำนวนครั้งในแต่ละวัน</h3>
+        <p class="tsub">แยกตามผลของแต่ละครั้ง</p>
+        <div class="legend" id="legend2"></div>
+        <div class="plot" id="trend2"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="two">
+    <section class="card" aria-labelledby="h-q">
+      <h2 id="h-q">คุณภาพท่าในแต่ละครั้ง</h2>
+      <p class="sub">นับเฉพาะครั้งที่ทำจนจบ แยกตามผลที่ระบบตัดสิน</p>
+      <div class="legend" id="legend"></div>
+      <div id="quality"></div>
+    </section>
+    <section class="card" aria-labelledby="h-a">
+      <h2 id="h-a">แจ้งเตือนท่าผิดที่เจอบ่อย</h2>
+      <p class="sub">จำนวนครั้งที่ระบบแจ้งเตือน เรียงจากมากไปน้อย</p>
+      <div id="alerts"></div>
+      <p class="advice" id="advice" hidden></p>
+    </section>
+  </div>
+
+  <section aria-labelledby="h-t">
+    <h2 id="h-t" class="sec">มุมข้อต่อตลอดแต่ละท่า</h2>
+    <p class="sub">เส้นคือมุมหลักของท่า จุดคือผลของแต่ละครั้ง และเส้นเทาคือเกณฑ์ที่ระบบใช้ตัดสิน</p>
+    <div class="traces" id="traces"></div>
+  </section>
+
+  <details class="card">
+    <summary>ตารางทีละครั้ง</summary>
+    <div class="tablewrap" id="logtable"></div>
+  </details>
+</div>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+
+<script type="application/json" id="sample">[{"version":1,"started_at":"2026-11-10T18:12:00+07:00","duration_s":402.79,"segments":[{"mode":"1","exercise":"SQUAT","start_t":15.49,"end_t":68.89,"reps":6,"plank_seconds":0.0,"rep_events":[{"t":22.69,"counted":true,"min_angle":78.6,"form_flag":false},{"t":26.89,"counted":false,"min_angle":114.3,"form_flag":false},{"t":31.09,"counted":false,"min_angle":109.3,"form_flag":false},{"t":35.29,"counted":true,"min_angle":89.4,"form_flag":false},{"t":39.49,"counted":false,"min_angle":109.2,"form_flag":false},{"t":43.69,"counted":false,"min_angle":106.4,"form_flag":false},{"t":47.89,"counted":true,"min_angle":92.6,"form_flag":false},{"t":52.09,"counted":false,"min_angle":112.3,"form_flag":false},{"t":56.29,"counted":true,"min_angle":93.8,"form_flag":true},{"t":60.49,"counted":false,"min_angle":113.1,"form_flag":false},{"t":64.69,"counted":true,"min_angle":87.1,"form_flag":false},{"t":68.89,"counted":true,"min_angle":96.6,"form_flag":true}],"alerts":{"Chest Up! Leaning Too Forward":3,"Squat Deeper!":6},"angles":[]},{"mode":"2","exercise":"PLANK","start_t":104.81,"end_t":164.81,"reps":0,"plank_seconds":38,"rep_events":[],"alerts":{"Hips Sagging! Engage Core":4,"Hips Too High! Lower Hips":1},"angles":[]},{"mode":"3","exercise":"PUSH-UP","start_t":198.24,"end_t":236.24,"reps":5,"plank_seconds":0.0,"rep_events":[{"t":204.74,"counted":true,"min_angle":77.1,"form_flag":false},{"t":208.24,"counted":true,"min_angle":81.7,"form_flag":true},{"t":211.74,"counted":true,"min_angle":87.5,"form_flag":false},{"t":215.24,"counted":false,"min_angle":107.4,"form_flag":false},{"t":218.74,"counted":true,"min_angle":89.6,"form_flag":true},{"t":222.24,"counted":false,"min_angle":119.7,"form_flag":false},{"t":225.74,"counted":true,"min_angle":89.4,"form_flag":true},{"t":229.24,"counted":false,"min_angle":108.1,"form_flag":false},{"t":232.74,"counted":false,"min_angle":116.6,"form_flag":false},{"t":236.24,"counted":false,"min_angle":111.4,"form_flag":false}],"alerts":{"Keep Body Straight! Don't Sag":4,"Lower Chest More!":5},"angles":[]},{"mode":"4","exercise":"PULL-UP","start_t":278.9,"end_t":315.5,"reps":5,"plank_seconds":0.0,"rep_events":[{"t":287.5,"counted":true,"min_angle":76.7,"form_flag":true},{"t":293.1,"counted":true,"min_angle":75.5,"form_flag":false},{"t":298.7,"counted":false,"min_angle":114.1,"form_flag":false},{"t":304.3,"counted":true,"min_angle":74.8,"form_flag":false},{"t":309.9,"counted":true,"min_angle":78.9,"form_flag":true},{"t":315.5,"counted":true,"min_angle":77.4,"form_flag":true}],"alerts":{"Stop Swinging Legs! Control Core":3,"Pull Higher (Chin Over Bar)!":1},"angles":[]},{"mode":"5","exercise":"BULGARIAN SPLIT SQUAT","start_t":355.79,"end_t":394.79,"reps":4,"plank_seconds":0.0,"rep_events":[{"t":363.29,"counted":false,"min_angle":104.0,"form_flag":false},{"t":367.79,"counted":false,"min_angle":110.9,"form_flag":false},{"t":372.29,"counted":false,"min_angle":119.4,"form_flag":false},{"t":376.79,"counted":true,"min_angle":86.6,"form_flag":false},{"t":381.29,"counted":true,"min_angle":88.1,"form_flag":true},{"t":385.79,"counted":true,"min_angle":80.2,"form_flag":false},{"t":390.29,"counted":false,"min_angle":109.3,"form_flag":false},{"t":394.79,"counted":true,"min_angle":78.1,"form_flag":false}],"alerts":{"Front Knee Past Toes!":1,"Drop Back Knee Lower!":4},"angles":[]}]},{"version":1,"started_at":"2026-11-12T18:25:00+07:00","duration_s":402.79,"segments":[{"mode":"1","exercise":"SQUAT","start_t":15.49,"end_t":68.89,"reps":7,"plank_seconds":0.0,"rep_events":[{"t":22.69,"counted":true,"min_angle":78.6,"form_flag":false},{"t":26.89,"counted":false,"min_angle":114.3,"form_flag":false},{"t":31.09,"counted":false,"min_angle":109.3,"form_flag":false},{"t":35.29,"counted":true,"min_angle":89.4,"form_flag":false},{"t":39.49,"counted":false,"min_angle":109.2,"form_flag":false},{"t":43.69,"counted":false,"min_angle":106.4,"form_flag":false},{"t":47.89,"counted":true,"min_angle":92.6,"form_flag":false},{"t":52.09,"counted":false,"min_angle":112.3,"form_flag":false},{"t":56.29,"counted":true,"min_angle":93.8,"form_flag":true},{"t":60.49,"counted":true,"min_angle":92.7,"form_flag":true},{"t":64.69,"counted":true,"min_angle":87.1,"form_flag":false},{"t":68.89,"counted":true,"min_angle":92.2,"form_flag":false}],"alerts":{"Chest Up! Leaning Too Forward":3,"Squat Deeper!":5},"angles":[]},{"mode":"2","exercise":"PLANK","start_t":104.81,"end_t":164.81,"reps":0,"plank_seconds":41,"rep_events":[],"alerts":{"Hips Sagging! Engage Core":4,"Hips Too High! Lower Hips":1},"angles":[]},{"mode":"3","exercise":"PUSH-UP","start_t":198.24,"end_t":236.24,"reps":5,"plank_seconds":0.0,"rep_events":[{"t":204.74,"counted":true,"min_angle":77.1,"form_flag":false},{"t":208.24,"counted":true,"min_angle":81.7,"form_flag":true},{"t":211.74,"counted":true,"min_angle":87.5,"form_flag":false},{"t":215.24,"counted":false,"min_angle":107.4,"form_flag":false},{"t":218.74,"counted":true,"min_angle":84.8,"form_flag":false},{"t":222.24,"counted":false,"min_angle":119.7,"form_flag":false},{"t":225.74,"counted":true,"min_angle":89.4,"form_flag":true},{"t":229.24,"counted":false,"min_angle":108.1,"form_flag":false},{"t":232.74,"counted":false,"min_angle":116.6,"form_flag":false},{"t":236.24,"counted":false,"min_angle":111.4,"form_flag":false}],"alerts":{"Keep Body Straight! Don't Sag":3,"Lower Chest More!":5},"angles":[]},{"mode":"4","exercise":"PULL-UP","start_t":278.9,"end_t":315.5,"reps":5,"plank_seconds":0.0,"rep_events":[{"t":287.5,"counted":true,"min_angle":76.7,"form_flag":true},{"t":293.1,"counted":true,"min_angle":75.5,"form_flag":false},{"t":298.7,"counted":false,"min_angle":114.1,"form_flag":false},{"t":304.3,"counted":true,"min_angle":74.8,"form_flag":false},{"t":309.9,"counted":true,"min_angle":78.9,"form_flag":true},{"t":315.5,"counted":true,"min_angle":77.4,"form_flag":true}],"alerts":{"Stop Swinging Legs! Control Core":3,"Pull Higher (Chin Over Bar)!":1},"angles":[]},{"mode":"5","exercise":"BULGARIAN SPLIT SQUAT","start_t":355.79,"end_t":394.79,"reps":4,"plank_seconds":0.0,"rep_events":[{"t":363.29,"counted":false,"min_angle":104.0,"form_flag":false},{"t":367.79,"counted":false,"min_angle":110.9,"form_flag":false},{"t":372.29,"counted":false,"min_angle":119.4,"form_flag":false},{"t":376.79,"counted":true,"min_angle":86.6,"form_flag":false},{"t":381.29,"counted":true,"min_angle":83.0,"form_flag":false},{"t":385.79,"counted":true,"min_angle":80.2,"form_flag":false},{"t":390.29,"counted":false,"min_angle":109.3,"form_flag":false},{"t":394.79,"counted":true,"min_angle":78.1,"form_flag":false}],"alerts":{"Drop Back Knee Lower!":4},"angles":[]}]},{"version":1,"started_at":"2026-11-14T18:40:00+07:00","duration_s":399.28,"segments":[{"mode":"1","exercise":"SQUAT","start_t":12.87,"end_t":66.27,"reps":8,"plank_seconds":0.0,"rep_events":[{"t":20.07,"counted":true,"min_angle":81.7,"form_flag":false},{"t":24.27,"counted":true,"min_angle":88.5,"form_flag":true},{"t":28.47,"counted":true,"min_angle":81.2,"form_flag":false},{"t":32.67,"counted":true,"min_angle":97.0,"form_flag":true},{"t":36.87,"counted":true,"min_angle":93.2,"form_flag":false},{"t":41.07,"counted":false,"min_angle":123.9,"form_flag":false},{"t":45.27,"counted":true,"min_angle":89.0,"form_flag":false},{"t":49.47,"counted":false,"min_angle":109.1,"form_flag":false},{"t":53.67,"counted":true,"min_angle":91.0,"form_flag":false},{"t":57.87,"counted":true,"min_angle":84.0,"form_flag":false},{"t":62.07,"counted":false,"min_angle":109.2,"form_flag":false},{"t":66.27,"counted":false,"min_angle":116.1,"form_flag":false}],"alerts":{"Chest Up! Leaning Too Forward":2,"Squat Deeper!":4},"angles":[]},{"mode":"2","exercise":"PLANK","start_t":109.12,"end_t":169.12,"reps":0,"plank_seconds":44,"rep_events":[],"alerts":{"Hips Sagging! Engage Core":3,"Hips Too High! Lower Hips":0},"angles":[]},{"mode":"3","exercise":"PUSH-UP","start_t":201.83,"end_t":239.83,"reps":6,"plank_seconds":0.0,"rep_events":[{"t":208.33,"counted":true,"min_angle":91.1,"form_flag":true},{"t":211.83,"counted":false,"min_angle":103.3,"form_flag":false},{"t":215.33,"counted":true,"min_angle":88.6,"form_flag":false},{"t":218.83,"counted":true,"min_angle":80.4,"form_flag":true},{"t":222.33,"counted":false,"min_angle":118.4,"form_flag":false},{"t":225.83,"counted":true,"min_angle":79.0,"form_flag":false},{"t":229.33,"counted":false,"min_angle":101.0,"form_flag":false},{"t":232.83,"counted":true,"min_angle":79.1,"form_flag":false},{"t":236.33,"counted":false,"min_angle":114.3,"form_flag":false},{"t":239.83,"counted":true,"min_angle":88.6,"form_flag":true}],"alerts":{"Keep Body Straight! Don't Sag":4,"Lower Chest More!":4},"angles":[]},{"mode":"4","exercise":"PULL-UP","start_t":284.81,"end_t":321.41,"reps":4,"plank_seconds":0.0,"rep_events":[{"t":293.41,"counted":true,"min_angle":83.0,"form_flag":false},{"t":299.01,"counted":true,"min_angle":79.2,"form_flag":false},{"t":304.61,"counted":true,"min_angle":80.2,"form_flag":false},{"t":310.21,"counted":false,"min_angle":109.1,"form_flag":false},{"t":315.81,"counted":true,"min_angle":69.8,"form_flag":false},{"t":321.41,"counted":false,"min_angle":113.0,"form_flag":false}],"alerts":{"Pull Higher (Chin Over Bar)!":2},"angles":[]},{"mode":"5","exercise":"BULGARIAN SPLIT SQUAT","start_t":352.28,"end_t":391.28,"reps":6,"plank_seconds":0.0,"rep_events":[{"t":359.78,"counted":true,"min_angle":88.8,"form_flag":true},{"t":364.28,"counted":true,"min_angle":84.6,"form_flag":false},{"t":368.78,"counted":true,"min_angle":83.7,"form_flag":true},{"t":373.28,"counted":false,"min_angle":117.7,"form_flag":false},{"t":377.78,"counted":false,"min_angle":110.5,"form_flag":false},{"t":382.28,"counted":true,"min_angle":76.1,"form_flag":false},{"t":386.78,"counted":true,"min_angle":88.4,"form_flag":true},{"t":391.28,"counted":true,"min_angle":78.0,"form_flag":false}],"alerts":{"Front Knee Past Toes!":3,"Drop Back Knee Lower!":2},"angles":[]}]},{"version":1,"started_at":"2026-11-16T18:18:00+07:00","duration_s":394.48,"segments":[{"mode":"1","exercise":"SQUAT","start_t":17.76,"end_t":71.16,"reps":10,"plank_seconds":0.0,"rep_events":[{"t":24.96,"counted":false,"min_angle":119.6,"form_flag":false},{"t":29.16,"counted":true,"min_angle":88.7,"form_flag":false},{"t":33.36,"counted":true,"min_angle":87.5,"form_flag":true},{"t":37.56,"counted":true,"min_angle":91.3,"form_flag":false},{"t":41.76,"counted":false,"min_angle":107.4,"form_flag":false},{"t":45.96,"counted":true,"min_angle":93.7,"form_flag":true},{"t":50.16,"counted":true,"min_angle":86.8,"form_flag":true},{"t":54.36,"counted":true,"min_angle":92.9,"form_flag":true},{"t":58.56,"counted":true,"min_angle":84.1,"form_flag":false},{"t":62.76,"counted":true,"min_angle":92.7,"form_flag":true},{"t":66.96,"counted":true,"min_angle":85.4,"form_flag":false},{"t":71.16,"counted":true,"min_angle":91.1,"form_flag":false}],"alerts":{"Chest Up! Leaning Too Forward":5,"Squat Deeper!":2},"angles":[]},{"mode":"2","exercise":"PLANK","start_t":101.73,"end_t":161.73,"reps":0,"plank_seconds":47,"rep_events":[],"alerts":{"Hips Sagging! Engage Core":3,"Hips Too High! Lower Hips":0},"angles":[]},{"mode":"3","exercise":"PUSH-UP","start_t":204.16,"end_t":242.16,"reps":6,"plank_seconds":0.0,"rep_events":[{"t":210.66,"counted":true,"min_angle":82.4,"form_flag":false},{"t":214.16,"counted":false,"min_angle":107.0,"form_flag":false},{"t":217.66,"counted":false,"min_angle":104.0,"form_flag":false},{"t":221.16,"counted":false,"min_angle":100.8,"form_flag":false},{"t":224.66,"counted":true,"min_angle":82.5,"form_flag":true},{"t":228.16,"counted":true,"min_angle":78.9,"form_flag":false},{"t":231.66,"counted":false,"min_angle":119.9,"form_flag":false},{"t":235.16,"counted":true,"min_angle":80.6,"form_flag":false},{"t":238.66,"counted":true,"min_angle":82.9,"form_flag":false},{"t":242.16,"counted":true,"min_angle":86.4,"form_flag":false}],"alerts":{"Keep Body Straight! Don't Sag":1,"Lower Chest More!":4},"angles":[]},{"mode":"4","exercise":"PULL-UP","start_t":273.09,"end_t":309.69,"reps":6,"plank_seconds":0.0,"rep_events":[{"t":281.69,"counted":true,"min_angle":81.9,"form_flag":false},{"t":287.29,"counted":true,"min_angle":86.4,"form_flag":true},{"t":292.89,"counted":true,"min_angle":75.0,"form_flag":false},{"t":298.49,"counted":true,"min_angle":70.7,"form_flag":false},{"t":304.09,"counted":true,"min_angle":81.0,"form_flag":false},{"t":309.69,"counted":true,"min_angle":83.6,"form_flag":false}],"alerts":{"Stop Swinging Legs! Control Core":2},"angles":[]},{"mode":"5","exercise":"BULGARIAN SPLIT SQUAT","start_t":347.48,"end_t":386.48,"reps":7,"plank_seconds":0.0,"rep_events":[{"t":354.98,"counted":true,"min_angle":77.3,"form_flag":false},{"t":359.48,"counted":true,"min_angle":92.6,"form_flag":true},{"t":363.98,"counted":false,"min_angle":104.0,"form_flag":false},{"t":368.48,"counted":true,"min_angle":81.8,"form_flag":false},{"t":372.98,"counted":true,"min_angle":79.7,"form_flag":false},{"t":377.48,"counted":true,"min_angle":82.4,"form_flag":true},{"t":381.98,"counted":true,"min_angle":89.0,"form_flag":true},{"t":386.48,"counted":true,"min_angle":80.5,"form_flag":true}],"alerts":{"Front Knee Past Toes!":4,"Drop Back Knee Lower!":1},"angles":[]}]},{"version":1,"started_at":"2026-11-18T18:33:00+07:00","duration_s":402.79,"segments":[{"mode":"1","exercise":"SQUAT","start_t":15.49,"end_t":68.89,"reps":10,"plank_seconds":0.0,"rep_events":[{"t":22.69,"counted":true,"min_angle":78.6,"form_flag":false},{"t":26.89,"counted":false,"min_angle":114.3,"form_flag":false},{"t":31.09,"counted":true,"min_angle":95.2,"form_flag":true},{"t":35.29,"counted":true,"min_angle":89.4,"form_flag":false},{"t":39.49,"counted":true,"min_angle":95.2,"form_flag":true},{"t":43.69,"counted":false,"min_angle":106.4,"form_flag":false},{"t":47.89,"counted":true,"min_angle":92.6,"form_flag":false},{"t":52.09,"counted":true,"min_angle":93.2,"form_flag":true},{"t":56.29,"counted":true,"min_angle":88.8,"form_flag":false},{"t":60.49,"counted":true,"min_angle":92.7,"form_flag":true},{"t":64.69,"counted":true,"min_angle":87.1,"form_flag":false},{"t":68.89,"counted":true,"min_angle":92.2,"form_flag":false}],"alerts":{"Chest Up! Leaning Too Forward":5,"Squat Deeper!":2},"angles":[]},{"mode":"2","exercise":"PLANK","start_t":104.81,"end_t":164.81,"reps":0,"plank_seconds":50,"rep_events":[],"alerts":{"Hips Sagging! Engage Core":2,"Hips Too High! Lower Hips":1},"angles":[]},{"mode":"3","exercise":"PUSH-UP","start_t":198.24,"end_t":236.24,"reps":8,"plank_seconds":0.0,"rep_events":[{"t":204.74,"counted":true,"min_angle":77.1,"form_flag":false},{"t":208.24,"counted":true,"min_angle":75.1,"form_flag":false},{"t":211.74,"counted":true,"min_angle":87.5,"form_flag":false},{"t":215.24,"counted":true,"min_angle":88.2,"form_flag":true},{"t":218.74,"counted":true,"min_angle":84.8,"form_flag":false},{"t":222.24,"counted":true,"min_angle":80.2,"form_flag":true},{"t":225.74,"counted":true,"min_angle":84.6,"form_flag":false},{"t":229.24,"counted":true,"min_angle":87.7,"form_flag":true},{"t":232.74,"counted":false,"min_angle":116.6,"form_flag":false},{"t":236.24,"counted":false,"min_angle":111.4,"form_flag":false}],"alerts":{"Keep Body Straight! Don't Sag":4,"Lower Chest More!":2},"angles":[]},{"mode":"4","exercise":"PULL-UP","start_t":278.9,"end_t":315.5,"reps":5,"plank_seconds":0.0,"rep_events":[{"t":287.5,"counted":true,"min_angle":70.1,"form_flag":false},{"t":293.1,"counted":true,"min_angle":75.5,"form_flag":false},{"t":298.7,"counted":false,"min_angle":114.1,"form_flag":false},{"t":304.3,"counted":true,"min_angle":74.8,"form_flag":false},{"t":309.9,"counted":true,"min_angle":72.8,"form_flag":false},{"t":315.5,"counted":true,"min_angle":70.9,"form_flag":false}],"alerts":{"Pull Higher (Chin Over Bar)!":1},"angles":[]},{"mode":"5","exercise":"BULGARIAN SPLIT SQUAT","start_t":355.79,"end_t":394.79,"reps":4,"plank_seconds":0.0,"rep_events":[{"t":363.29,"counted":false,"min_angle":104.0,"form_flag":false},{"t":367.79,"counted":false,"min_angle":110.9,"form_flag":false},{"t":372.29,"counted":false,"min_angle":119.4,"form_flag":false},{"t":376.79,"counted":true,"min_angle":86.6,"form_flag":false},{"t":381.29,"counted":true,"min_angle":83.0,"form_flag":false},{"t":385.79,"counted":true,"min_angle":80.2,"form_flag":false},{"t":390.29,"counted":false,"min_angle":109.3,"form_flag":false},{"t":394.79,"counted":true,"min_angle":78.1,"form_flag":false}],"alerts":{"Drop Back Knee Lower!":4},"angles":[]}]},{"version":1,"started_at":"2026-11-20T13:05:12+07:00","duration_s":401.0,"segments":[{"mode":"1","exercise":"SQUAT","start_t":14.0,"end_t":67.4,"reps":10,"plank_seconds":0.0,"rep_events":[{"t":20.4,"counted":true,"min_angle":87.6,"form_flag":false},{"t":24.6,"counted":true,"min_angle":84.0,"form_flag":false},{"t":28.8,"counted":true,"min_angle":92.2,"form_flag":true},{"t":33.0,"counted":true,"min_angle":85.7,"form_flag":false},{"t":37.2,"counted":false,"min_angle":118.8,"form_flag":false},{"t":41.4,"counted":true,"min_angle":89.9,"form_flag":false},{"t":45.6,"counted":true,"min_angle":95.2,"form_flag":false},{"t":49.8,"counted":true,"min_angle":83.0,"form_flag":true},{"t":54.0,"counted":false,"min_angle":112.1,"form_flag":false},{"t":58.2,"counted":true,"min_angle":87.2,"form_flag":false},{"t":62.4,"counted":true,"min_angle":90.9,"form_flag":true},{"t":66.6,"counted":true,"min_angle":85.2,"form_flag":false}],"alerts":{"Chest Up! Leaning Too Forward":3,"Squat Deeper!":2},"angles":[[14.0,172.7],[14.2,174.4],[14.4,175.1],[14.6,173.4],[14.8,172.5],[15.0,173.9],[15.2,174.5],[15.4,175.2],[15.6,172.7],[15.8,172.6],[16.0,174.8],[16.2,174.5],[16.4,175.7],[16.6,175.1],[16.8,173.9],[17.0,173.7],[17.2,174.2],[17.4,163.6],[17.6,151.6],[17.8,137.2],[18.0,123.6],[18.2,109.7],[18.4,97.7],[18.6,90.5],[18.8,88.3],[19.0,89.8],[19.2,90.7],[19.4,89.3],[19.6,95.4],[19.8,113.1],[20.0,129.4],[20.2,149.5],[20.4,163.0],[20.6,172.9],[20.8,173.1],[21.0,174.2],[21.2,177.6],[21.4,171.2],[21.6,164.4],[21.8,150.0],[22.0,136.5],[22.2,121.9],[22.4,106.4],[22.6,94.9],[22.8,86.8],[23.0,82.9],[23.2,85.7],[23.4,84.6],[23.6,87.2],[23.8,93.3],[24.0,110.2],[24.2,129.0],[24.4,149.6],[24.6,163.5],[24.8,174.0],[25.0,173.9],[25.2,175.4],[25.4,174.7],[25.6,171.7],[25.8,163.5],[26.0,154.3],[26.2,140.6],[26.4,127.7],[26.6,112.1],[26.8,102.2],[27.0,95.0],[27.2,92.3],[27.4,93.3],[27.6,93.7],[27.8,92.4],[28.0,99.8],[28.2,114.8],[28.4,133.6],[28.6,152.5],[28.8,166.1],[29.0,174.1],[29.2,174.9],[29.4,174.8],[29.6,174.2],[29.8,172.2],[30.0,165.7],[30.2,151.6],[30.4,136.9],[30.6,124.5],[30.8,108.3],[31.0,97.4],[31.2,89.6],[31.4,84.8],[31.6,89.8],[31.8,89.5],[32.0,87.3],[32.2,96.4],[32.4,111.0],[32.6,129.0],[32.8,149.0],[33.0,164.8],[33.2,174.1],[33.4,174.8],[33.6,174.1],[33.8,175.5],[34.0,171.5],[34.2,168.4],[34.4,161.5],[34.6,151.0],[34.8,139.8],[35.0,131.8],[35.2,125.7],[35.4,121.2],[35.6,120.7],[35.8,119.0],[36.0,120.5],[36.2,120.4],[36.4,124.8],[36.6,132.0],[36.8,147.4],[37.0,161.0],[37.2,169.1],[37.4,172.3],[37.6,173.5],[37.8,174.2],[38.0,176.7],[38.2,172.1],[38.4,164.3],[38.6,154.7],[38.8,139.2],[39.0,126.8],[39.2,110.2],[39.4,99.3],[39.6,93.3],[39.8,91.6],[40.0,91.8],[40.2,91.8],[40.4,89.0],[40.6,98.4],[40.8,113.1],[41.0,131.4],[41.2,150.9],[41.4,164.5],[41.6,173.8],[41.8,174.1],[42.0,173.6],[42.2,174.1],[42.4,172.1],[42.6,165.7],[42.8,153.7],[43.0,141.1],[43.2,126.1],[43.4,116.5],[43.6,105.8],[43.8,97.2],[44.0,94.5],[44.2,94.7],[44.4,96.7],[44.6,96.2],[44.8,106.0],[45.0,117.6],[45.2,133.6],[45.4,148.9],[45.6,166.9],[45.8,173.2],[46.0,172.2],[46.2,174.2],[46.4,172.2],[46.6,175.1],[46.8,164.6],[47.0,151.9],[47.2,136.2],[47.4,118.2],[47.6,105.6],[47.8,91.9],[48.0,86.4],[48.2,80.6],[48.4,83.1],[48.6,85.8],[48.8,85.9],[49.0,91.6],[49.2,107.1],[49.4,129.5],[49.6,149.2],[49.8,163.0],[50.0,172.1],[50.2,173.2],[50.4,172.7],[50.6,173.3],[50.8,173.5],[51.0,167.5],[51.2,160.8],[51.4,148.3],[51.6,137.5],[51.8,126.4],[52.0,119.1],[52.2,112.4],[52.4,110.0],[52.6,113.8],[52.8,115.1],[53.0,113.7],[53.2,120.2],[53.4,129.8],[53.6,142.2],[53.8,156.5],[54.0,166.8],[54.2,172.0],[54.4,172.1],[54.6,172.4],[54.8,174.0],[55.0,171.5],[55.2,163.3],[55.4,153.8],[55.6,138.3],[55.8,123.6],[56.0,110.1],[56.2,96.3],[56.4,87.5],[56.6,87.8],[56.8,87.3],[57.0,89.9],[57.2,88.5],[57.4,97.6],[57.6,112.5],[57.8,128.2],[58.0,150.2],[58.2,163.8],[58.4,172.1],[58.6,173.5],[58.8,174.8],[59.0,175.0],[59.2,172.6],[59.4,162.5],[59.6,152.6],[59.8,137.1],[60.0,125.2],[60.2,112.4],[60.4,99.9],[60.6,93.8],[60.8,91.3],[61.0,93.2],[61.2,91.6],[61.4,91.1],[61.6,99.2],[61.8,116.4],[62.0,133.7],[62.2,150.4],[62.4,165.2],[62.6,173.1],[62.8,174.2],[63.0,173.8],[63.2,173.6],[63.4,169.9],[63.6,162.9],[63.8,153.6],[64.0,137.8],[64.2,121.8],[64.4,107.0],[64.6,95.5],[64.8,88.1],[65.0,84.3],[65.2,86.3],[65.4,86.8],[65.6,85.3],[65.8,93.8],[66.0,109.1],[66.2,128.3],[66.4,149.8],[66.6,161.7],[66.8,172.6],[67.0,173.3],[67.2,173.3],[67.4,174.1]]},{"mode":"2","exercise":"PLANK","start_t":99.4,"end_t":159.4,"reps":0,"plank_seconds":52.4,"rep_events":[],"alerts":{"Hips Sagging! Engage Core":2,"Hips Too High! Lower Hips":1},"angles":[[99.4,172.3],[99.6,171.8],[99.8,173.4],[100.0,171.6],[100.2,172.9],[100.4,173.0],[100.6,170.9],[100.8,170.9],[101.0,171.5],[101.2,173.2],[101.4,173.6],[101.6,171.4],[101.8,173.5],[102.0,172.3],[102.2,172.3],[102.4,172.2],[102.6,172.4],[102.8,171.1],[103.0,171.9],[103.2,171.7],[103.4,173.3],[103.6,174.8],[103.8,175.4],[104.0,172.7],[104.2,171.4],[104.4,172.6],[104.6,172.2],[104.8,174.8],[105.0,173.6],[105.2,172.4],[105.4,174.0],[105.6,173.6],[105.8,171.7],[106.0,172.7],[106.2,173.0],[106.4,173.2],[106.6,173.3],[106.8,172.9],[107.0,173.4],[107.2,172.7],[107.4,172.4],[107.6,174.6],[107.8,173.5],[108.0,173.6],[108.2,171.7],[108.4,173.0],[108.6,173.9],[108.8,172.0],[109.0,174.1],[109.2,172.8],[109.4,173.5],[109.6,173.0],[109.8,173.2],[110.0,174.1],[110.2,172.6],[110.4,174.4],[110.6,172.2],[110.8,172.1],[111.0,173.5],[111.2,171.9],[111.4,172.5],[111.6,173.6],[111.8,173.8],[112.0,171.1],[112.2,173.1],[112.4,174.3],[112.6,173.7],[112.8,172.3],[113.0,172.0],[113.2,172.2],[113.4,171.4],[113.6,172.1],[113.8,172.1],[114.0,172.1],[114.2,173.3],[114.4,172.0],[114.6,170.8],[114.8,173.0],[115.0,171.1],[115.2,171.6],[115.4,171.8],[115.6,171.6],[115.8,170.9],[116.0,171.6],[116.2,173.7],[116.4,171.1],[116.6,171.5],[116.8,172.6],[117.0,172.2],[117.2,172.2],[117.4,172.2],[117.6,168.3],[117.8,167.9],[118.0,167.5],[118.2,166.5],[118.4,165.9],[118.6,163.9],[118.8,162.1],[119.0,161.2],[119.2,159.9],[119.4,159.3],[119.6,158.7],[119.8,157.0],[120.0,155.8],[120.2,155.1],[120.4,156.2],[120.6,155.9],[120.8,155.3],[121.0,154.9],[121.2,154.7],[121.4,153.9],[121.6,154.5],[121.8,153.1],[122.0,154.1],[122.2,154.0],[122.4,155.8],[122.6,155.1],[122.8,156.2],[123.0,157.4],[123.2,159.1],[123.4,158.1],[123.6,158.9],[123.8,161.6],[124.0,160.9],[124.2,163.5],[124.4,163.8],[124.6,165.5],[124.8,165.3],[125.0,168.9],[125.2,169.1],[125.4,170.1],[125.6,172.8],[125.8,171.6],[126.0,174.2],[126.2,171.4],[126.4,170.8],[126.6,171.2],[126.8,172.6],[127.0,171.1],[127.2,171.6],[127.4,171.7],[127.6,170.5],[127.8,171.4],[128.0,170.9],[128.2,170.3],[128.4,172.2],[128.6,172.1],[128.8,171.6],[129.0,170.8],[129.2,169.8],[129.4,172.1],[129.6,171.6],[129.8,170.2],[130.0,171.8],[130.2,170.5],[130.4,171.9],[130.6,172.1],[130.8,172.3],[131.0,172.2],[131.2,172.2],[131.4,171.1],[131.6,171.8],[131.8,171.8],[132.0,172.1],[132.2,172.6],[132.4,172.9],[132.6,173.9],[132.8,170.2],[133.0,172.9],[133.2,172.4],[133.4,174.6],[133.6,173.5],[133.8,171.2],[134.0,173.1],[134.2,172.3],[134.4,173.7],[134.6,171.9],[134.8,172.8],[135.0,172.8],[135.2,172.8],[135.4,172.4],[135.6,171.3],[135.8,173.4],[136.0,173.9],[136.2,173.0],[136.4,172.2],[136.6,173.3],[136.8,173.6],[137.0,173.0],[137.2,173.1],[137.4,174.4],[137.6,172.2],[137.8,172.7],[138.0,171.5],[138.2,172.6],[138.4,172.5],[138.6,172.3],[138.8,172.6],[139.0,174.8],[139.2,173.0],[139.4,173.1],[139.6,175.2],[139.8,173.1],[140.0,171.6],[140.2,173.5],[140.4,172.3],[140.6,174.6],[140.8,172.0],[141.0,172.5],[141.2,171.6],[141.4,173.1],[141.6,172.1],[141.8,172.9],[142.0,172.6],[142.2,172.4],[142.4,173.7],[142.6,173.7],[142.8,172.9],[143.0,172.0],[143.2,171.8],[143.4,172.9],[143.6,172.3],[143.8,167.3],[144.0,164.8],[144.2,163.0],[144.4,161.1],[144.6,160.2],[144.8,160.3],[145.0,161.7],[145.2,160.9],[145.4,161.4],[145.6,161.8],[145.8,165.3],[146.0,167.2],[146.2,168.5],[146.4,171.1],[146.6,171.9],[146.8,172.8],[147.0,172.4],[147.2,172.0],[147.4,171.5],[147.6,172.0],[147.8,171.7],[148.0,173.6],[148.2,170.6],[148.4,171.2],[148.6,172.7],[148.8,171.2],[149.0,172.7],[149.2,171.3],[149.4,171.5],[149.6,171.0],[149.8,170.0],[150.0,170.4],[150.2,173.2],[150.4,171.7],[150.6,171.7],[150.8,172.0],[151.0,171.6],[151.2,172.0],[151.4,170.8],[151.6,170.8],[151.8,171.8],[152.0,170.6],[152.2,169.7],[152.4,170.7],[152.6,170.4],[152.8,171.4],[153.0,170.2],[153.2,169.9],[153.4,170.5],[153.6,172.2],[153.8,170.8],[154.0,170.9],[154.2,170.8],[154.4,171.1],[154.6,171.6],[154.8,172.1],[155.0,169.3],[155.2,172.0],[155.4,170.8],[155.6,170.5],[155.8,173.0],[156.0,170.7],[156.2,172.6],[156.4,171.8],[156.6,170.0],[156.8,171.4],[157.0,171.6],[157.2,170.9],[157.4,168.9],[157.6,170.7],[157.8,170.9],[158.0,170.1],[158.2,172.8],[158.4,170.9],[158.6,170.8],[158.8,171.0],[159.0,170.6],[159.2,170.6],[159.4,171.4]]},{"mode":"3","exercise":"PUSH-UP","start_t":194.4,"end_t":232.4,"reps":8,"plank_seconds":0.0,"rep_events":[{"t":200.2,"counted":true,"min_angle":81.7,"form_flag":false},{"t":203.6,"counted":true,"min_angle":87.8,"form_flag":false},{"t":207.2,"counted":true,"min_angle":90.7,"form_flag":true},{"t":210.6,"counted":true,"min_angle":85.2,"form_flag":false},{"t":214.2,"counted":false,"min_angle":103.8,"form_flag":false},{"t":217.6,"counted":true,"min_angle":87.0,"form_flag":false},{"t":221.2,"counted":true,"min_angle":93.3,"form_flag":true},{"t":224.6,"counted":true,"min_angle":83.0,"form_flag":false},{"t":228.2,"counted":true,"min_angle":89.8,"form_flag":false},{"t":231.6,"counted":false,"min_angle":98.3,"form_flag":false}],"alerts":{"Keep Body Straight! Don't Sag":4,"Lower Chest More!":2},"angles":[[194.4,174.3],[194.6,173.4],[194.8,173.9],[195.0,172.5],[195.2,174.6],[195.4,173.2],[195.6,174.2],[195.8,173.0],[196.0,173.4],[196.2,174.2],[196.4,172.7],[196.6,176.7],[196.8,174.0],[197.0,173.9],[197.2,173.2],[197.4,175.8],[197.6,171.5],[197.8,159.1],[198.0,140.7],[198.2,122.6],[198.4,105.7],[198.6,90.2],[198.8,81.7],[199.0,81.3],[199.2,81.2],[199.4,88.2],[199.6,104.3],[199.8,128.0],[200.0,154.1],[200.2,169.8],[200.4,172.9],[200.6,174.4],[200.8,174.1],[201.0,172.9],[201.2,166.9],[201.4,152.1],[201.6,135.1],[201.8,117.3],[202.0,102.1],[202.2,93.1],[202.4,88.9],[202.6,87.6],[202.8,89.0],[203.0,99.7],[203.2,120.8],[203.4,142.4],[203.6,162.4],[203.8,172.5],[204.0,171.9],[204.2,174.5],[204.4,174.3],[204.6,171.0],[204.8,158.8],[205.0,145.4],[205.2,127.4],[205.4,111.0],[205.6,99.3],[205.8,92.3],[206.0,90.6],[206.2,89.1],[206.4,93.8],[206.6,111.1],[206.8,133.7],[207.0,153.2],[207.2,166.0],[207.4,173.1],[207.6,174.5],[207.8,175.8],[208.0,174.3],[208.2,165.9],[208.4,152.0],[208.6,133.0],[208.8,115.3],[209.0,99.4],[209.2,88.0],[209.4,85.1],[209.6,85.6],[209.8,86.9],[210.0,99.6],[210.2,118.8],[210.4,141.5],[210.6,160.7],[210.8,170.8],[211.0,173.9],[211.2,174.6],[211.4,172.9],[211.6,172.4],[211.8,162.1],[212.0,150.2],[212.2,135.0],[212.4,120.1],[212.6,113.0],[212.8,103.5],[213.0,105.6],[213.2,103.4],[213.4,109.0],[213.6,120.6],[213.8,138.5],[214.0,157.5],[214.2,171.5],[214.4,173.1],[214.6,174.0],[214.8,175.0],[215.0,172.4],[215.2,166.5],[215.4,151.4],[215.6,135.7],[215.8,117.5],[216.0,102.7],[216.2,91.2],[216.4,85.7],[216.6,88.8],[216.8,87.3],[217.0,100.6],[217.2,120.9],[217.4,142.4],[217.6,160.7],[217.8,173.8],[218.0,174.2],[218.2,172.6],[218.4,173.6],[218.6,172.1],[218.8,160.3],[219.0,146.1],[219.2,128.9],[219.4,111.4],[219.6,100.2],[219.8,94.3],[220.0,93.8],[220.2,92.8],[220.4,96.1],[220.6,114.6],[220.8,134.3],[221.0,154.9],[221.2,170.0],[221.4,173.5],[221.6,173.3],[221.8,174.3],[222.0,174.8],[222.2,163.5],[222.4,151.0],[222.6,132.5],[222.8,115.1],[223.0,99.7],[223.2,86.6],[223.4,81.6],[223.6,84.1],[223.8,84.2],[224.0,94.6],[224.2,117.7],[224.4,139.7],[224.6,161.4],[224.8,171.0],[225.0,175.2],[225.2,172.4],[225.4,175.2],[225.6,168.4],[225.8,161.6],[226.0,144.6],[226.2,125.9],[226.4,110.7],[226.6,98.4],[226.8,89.8],[227.0,90.0],[227.2,90.3],[227.4,95.4],[227.6,107.6],[227.8,131.5],[228.0,153.5],[228.2,168.7],[228.4,175.1],[228.6,173.2],[228.8,176.8],[229.0,174.0],[229.2,167.1],[229.4,156.2],[229.6,141.0],[229.8,124.4],[230.0,109.9],[230.2,102.4],[230.4,98.5],[230.6,97.0],[230.8,98.1],[231.0,109.6],[231.2,126.3],[231.4,146.1],[231.6,163.6],[231.8,172.9],[232.0,175.7],[232.2,173.4],[232.4,173.6]]},{"mode":"4","exercise":"PULL-UP","start_t":272.4,"end_t":309.0,"reps":5,"plank_seconds":0.0,"rep_events":[{"t":279.6,"counted":true,"min_angle":62.0,"form_flag":false},{"t":285.2,"counted":true,"min_angle":69.7,"form_flag":false},{"t":290.8,"counted":true,"min_angle":74.6,"form_flag":false},{"t":296.4,"counted":true,"min_angle":84.7,"form_flag":true},{"t":302.0,"counted":false,"min_angle":95.4,"form_flag":false},{"t":307.6,"counted":true,"min_angle":88.4,"form_flag":false}],"alerts":{"Stop Swinging Legs! Control Core":3,"Pull Higher (Chin Over Bar)!":1},"angles":[[272.4,172.9],[272.6,171.5],[272.8,169.4],[273.0,171.2],[273.2,171.2],[273.4,172.1],[273.6,174.5],[273.8,172.8],[274.0,172.3],[274.2,171.0],[274.4,170.7],[274.6,171.8],[274.8,171.5],[275.0,175.3],[275.2,171.6],[275.4,171.3],[275.6,170.5],[275.8,161.6],[276.0,148.0],[276.2,135.4],[276.4,116.7],[276.6,98.5],[276.8,85.0],[277.0,73.0],[277.2,64.3],[277.4,62.8],[277.6,64.0],[277.8,62.5],[278.0,59.7],[278.2,62.1],[278.4,72.4],[278.6,86.0],[278.8,101.1],[279.0,118.5],[279.2,136.0],[279.4,149.3],[279.6,162.7],[279.8,167.6],[280.0,172.8],[280.2,172.4],[280.4,171.9],[280.6,171.5],[280.8,170.8],[281.0,172.2],[281.2,170.9],[281.4,161.9],[281.6,151.6],[281.8,136.0],[282.0,121.3],[282.2,104.1],[282.4,91.4],[282.6,79.5],[282.8,72.8],[283.0,69.3],[283.2,69.8],[283.4,71.1],[283.6,72.2],[283.8,74.2],[284.0,79.4],[284.2,91.9],[284.4,106.1],[284.6,121.4],[284.8,135.1],[285.0,151.3],[285.2,161.2],[285.4,170.8],[285.6,172.9],[285.8,172.7],[286.0,169.2],[286.2,172.7],[286.4,172.8],[286.6,170.6],[286.8,170.7],[287.0,162.8],[287.2,151.8],[287.4,137.7],[287.6,122.4],[287.8,108.0],[288.0,98.4],[288.2,84.5],[288.4,77.6],[288.6,74.3],[288.8,75.4],[289.0,75.9],[289.2,74.0],[289.4,78.3],[289.6,84.0],[289.8,95.9],[290.0,107.2],[290.2,124.5],[290.4,138.5],[290.6,152.7],[290.8,162.6],[291.0,168.6],[291.2,173.3],[291.4,171.5],[291.6,171.8],[291.8,171.0],[292.0,172.2],[292.2,171.6],[292.4,170.2],[292.6,164.1],[292.8,153.3],[293.0,140.4],[293.2,129.0],[293.4,116.1],[293.6,103.7],[293.8,92.0],[294.0,87.8],[294.2,85.4],[294.4,86.4],[294.6,87.0],[294.8,85.7],[295.0,87.4],[295.2,94.3],[295.4,102.4],[295.6,113.5],[295.8,128.4],[296.0,142.2],[296.2,152.0],[296.4,162.9],[296.6,170.5],[296.8,171.8],[297.0,172.1],[297.2,170.6],[297.4,173.0],[297.6,173.9],[297.8,171.8],[298.0,169.3],[298.2,163.4],[298.4,157.1],[298.6,145.5],[298.8,132.6],[299.0,122.9],[299.2,111.7],[299.4,103.0],[299.6,94.9],[299.8,94.9],[300.0,96.8],[300.2,95.2],[300.4,96.0],[300.6,98.5],[300.8,103.5],[301.0,110.1],[301.2,120.8],[301.4,134.5],[301.6,146.5],[301.8,157.5],[302.0,166.0],[302.2,170.0],[302.4,171.5],[302.6,170.0],[302.8,172.9],[303.0,174.5],[303.2,171.5],[303.4,171.5],[303.6,170.7],[303.8,164.4],[304.0,153.2],[304.2,142.2],[304.4,128.8],[304.6,119.2],[304.8,104.5],[305.0,97.0],[305.2,92.2],[305.4,90.1],[305.6,90.6],[305.8,91.3],[306.0,86.6],[306.2,89.7],[306.4,95.2],[306.6,105.0],[306.8,119.9],[307.0,128.2],[307.2,143.6],[307.4,153.3],[307.6,165.5],[307.8,171.4],[308.0,171.4],[308.2,174.3],[308.4,172.1],[308.6,173.4],[308.8,172.3],[309.0,171.4]]},{"mode":"5","exercise":"BULGARIAN SPLIT SQUAT","start_t":354.0,"end_t":393.0,"reps":7,"plank_seconds":0.0,"rep_events":[{"t":360.6,"counted":true,"min_angle":90.1,"form_flag":false},{"t":365.2,"counted":true,"min_angle":88.3,"form_flag":true},{"t":369.6,"counted":true,"min_angle":91.7,"form_flag":false},{"t":374.2,"counted":true,"min_angle":84.7,"form_flag":false},{"t":378.6,"counted":false,"min_angle":97.6,"form_flag":false},{"t":383.2,"counted":true,"min_angle":87.0,"form_flag":true},{"t":387.6,"counted":true,"min_angle":90.9,"form_flag":false},{"t":392.2,"counted":true,"min_angle":89.0,"form_flag":false}],"alerts":{"Front Knee Past Toes!":2,"Drop Back Knee Lower!":1},"angles":[[354.0,173.5],[354.2,173.2],[354.4,173.1],[354.6,172.4],[354.8,172.9],[355.0,175.0],[355.2,174.1],[355.4,173.8],[355.6,174.4],[355.8,175.2],[356.0,174.7],[356.2,174.9],[356.4,173.4],[356.6,173.7],[356.8,173.1],[357.0,173.9],[357.2,170.8],[357.4,164.7],[357.6,154.8],[357.8,142.1],[358.0,128.2],[358.2,114.6],[358.4,105.0],[358.6,94.7],[358.8,89.5],[359.0,90.8],[359.2,90.2],[359.4,90.2],[359.6,93.7],[359.8,102.1],[360.0,115.5],[360.2,136.7],[360.4,154.1],[360.6,164.1],[360.8,172.1],[361.0,174.6],[361.2,171.8],[361.4,173.0],[361.6,172.1],[361.8,168.6],[362.0,158.0],[362.2,149.3],[362.4,134.4],[362.6,120.8],[362.8,107.1],[363.0,94.7],[363.2,90.2],[363.4,86.5],[363.6,89.1],[363.8,88.6],[364.0,88.6],[364.2,96.0],[364.4,110.3],[364.6,127.3],[364.8,143.2],[365.0,159.8],[365.2,171.9],[365.4,174.5],[365.6,173.2],[365.8,173.9],[366.0,173.6],[366.2,172.8],[366.4,165.4],[366.6,155.8],[366.8,145.5],[367.0,128.1],[367.2,115.4],[367.4,103.3],[367.6,95.2],[367.8,93.5],[368.0,92.9],[368.2,95.2],[368.4,91.2],[368.6,94.6],[368.8,107.2],[369.0,121.5],[369.2,138.3],[369.4,154.5],[369.6,166.2],[369.8,173.1],[370.0,174.0],[370.2,174.9],[370.4,173.8],[370.6,173.7],[370.8,170.2],[371.0,158.4],[371.2,146.6],[371.4,133.8],[371.6,118.3],[371.8,105.0],[372.0,96.7],[372.2,87.9],[372.4,84.5],[372.6,87.3],[372.8,89.3],[373.0,84.8],[373.2,92.8],[373.4,107.4],[373.6,124.1],[373.8,145.6],[374.0,159.9],[374.2,169.7],[374.4,174.5],[374.6,173.1],[374.8,173.3],[375.0,174.1],[375.2,174.6],[375.4,163.5],[375.6,157.2],[375.8,146.8],[376.0,133.7],[376.2,122.9],[376.4,110.8],[376.6,102.7],[376.8,98.4],[377.0,97.6],[377.2,101.2],[377.4,98.1],[377.6,101.1],[377.8,110.0],[378.0,123.4],[378.2,137.5],[378.4,154.6],[378.6,166.9],[378.8,173.3],[379.0,174.9],[379.2,173.8],[379.4,173.3],[379.6,173.7],[379.8,169.5],[380.0,159.0],[380.2,146.3],[380.4,133.0],[380.6,121.0],[380.8,107.8],[381.0,95.2],[381.2,89.5],[381.4,87.9],[381.6,89.5],[381.8,87.8],[382.0,87.7],[382.2,96.9],[382.4,111.4],[382.6,127.6],[382.8,142.7],[383.0,160.1],[383.2,169.9],[383.4,173.9],[383.6,173.3],[383.8,173.5],[384.0,174.0],[384.2,173.7],[384.4,166.0],[384.6,155.7],[384.8,142.7],[385.0,128.2],[385.2,115.6],[385.4,105.8],[385.6,96.9],[385.8,93.7],[386.0,91.9],[386.2,92.4],[386.4,90.6],[386.6,95.0],[386.8,102.8],[387.0,121.4],[387.2,136.1],[387.4,153.3],[387.6,164.6],[387.8,172.5],[388.0,173.0],[388.2,175.2],[388.4,174.3],[388.6,172.1],[388.8,166.8],[389.0,160.2],[389.2,148.0],[389.4,133.8],[389.6,121.7],[389.8,108.1],[390.0,98.1],[390.2,90.7],[390.4,88.4],[390.6,89.6],[390.8,88.7],[391.0,90.6],[391.2,97.6],[391.4,108.4],[391.6,127.2],[391.8,145.9],[392.0,160.2],[392.2,171.8],[392.4,173.7],[392.6,174.0],[392.8,172.6],[393.0,173.0]]}]}]</script>
+<script>
+(function () {
+  "use strict";
+
+  var EX = {
+    "SQUAT": { th: "สควอต", target: 100, dir: "max", angle: "มุมเข่า" },
+    "PLANK": { th: "แพลงก์", target: 165, dir: "min", angle: "มุมลำตัว" },
+    "PUSH-UP": { th: "วิดพื้น", target: 95, dir: "max", angle: "มุมข้อศอก" },
+    "PULL-UP": { th: "ดึงข้อ", target: 90, dir: "max", angle: "มุมข้อศอก" },
+    "BULGARIAN SPLIT SQUAT": { th: "บัลแกเรียน สปลิตสควอต", target: 95, dir: "max", angle: "มุมเข่าขาหน้า" }
+  };
+  var ORDER = ["SQUAT", "PLANK", "PUSH-UP", "PULL-UP", "BULGARIAN SPLIT SQUAT"];
+
+  var ALERTS = {
+    "Chest Up! Leaning Too Forward": ["ลำตัวโน้มไปข้างหน้ามากเกินไป", "เชิดอกขึ้น และดันสะโพกไปด้านหลังตอนย่อ"],
+    "Squat Deeper!": ["ย่อไม่ถึงเกณฑ์ ครั้งนั้นไม่ถูกนับ", "ย่อต่อจนมุมเข่าต่ำกว่า 100°"],
+    "Hips Too High! Lower Hips": ["สะโพกยกสูงเกินไป", "ลดสะโพกให้ไหล่ สะโพก และข้อเท้าอยู่แนวเดียวกัน"],
+    "Hips Sagging! Engage Core": ["สะโพกตก", "เกร็งหน้าท้องและก้น แล้วดันพื้นให้ลำตัวตรง"],
+    "Keep Body Straight! Don't Sag": ["ลำตัวไม่ตรง สะโพกตก", "เกร็งหน้าท้องตลอดช่วงลงและช่วงขึ้น"],
+    "Lower Chest More!": ["ลงไม่ถึงเกณฑ์ ครั้งนั้นไม่ถูกนับ", "ลงจนมุมข้อศอกต่ำกว่า 95°"],
+    "Stop Swinging Legs! Control Core": ["แกว่งขา", "เกร็งหน้าท้อง และดึงโดยไม่โยกตัว"],
+    "Pull Higher (Chin Over Bar)!": ["ดึงไม่พ้นบาร์ ครั้งนั้นไม่ถูกนับ", "ดึงให้คางพ้นบาร์"],
+    "Front Knee Past Toes!": ["เข่าขาหน้าล้ำปลายเท้า", "ก้าวขาหน้าให้ไกลขึ้น และถ่ายน้ำหนักลงส้นเท้า"],
+    "Drop Back Knee Lower!": ["ย่อไม่ลึกพอ ครั้งนั้นไม่ถูกนับ", "ลดเข่าหลังลงจนมุมเข่าขาหน้าต่ำกว่า 95°"]
+  };
+
+  var OUT = {
+    clean: { label: "ถูกต้อง", icon: "✓" },
+    flag: { label: "นับ แต่ท่าไม่สมบูรณ์", icon: "!" },
+    miss: { label: "ไม่นับ (ไม่ถึงเกณฑ์)", icon: "×" }
+  };
+
+  var NS = "http://www.w3.org/2000/svg";
+  var state = { sessions: [], idx: 0, data: null, source: "sample", filter: "all" };
+  var traceJobs = [];
+
+  function $(id) { return document.getElementById(id); }
+  function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function num(x, d) { var n = Number(x); return isFinite(n) ? n : d; }
+  function el(tag, props, kids) {
+    var n = document.createElement(tag);
+    if (props) {
+      for (var k in props) {
+        if (k === "class") n.className = props[k];
+        else if (k === "text") n.textContent = props[k];
+        else n.setAttribute(k, props[k]);
+      }
+    }
+    (kids || []).forEach(function (c) { n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return n;
+  }
+  function sv(tag, props, parent) {
+    var n = document.createElementNS(NS, tag);
+    for (var k in props) n.setAttribute(k, props[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function fmt(t) {
+    t = Math.max(0, Math.round(t));
+    var m = Math.floor(t / 60), s = t % 60;
+    return m + ":" + (s < 10 ? "0" : "") + s;
+  }
+  function outcome(e) { return !e.counted ? "miss" : (e.flag ? "flag" : "clean"); }
+
+  /* ---------- tooltip (one shared element, textContent only) ---------- */
+  var tip = $("tip");
+  function placeTip(value, label, x, y) {
+    tip.textContent = "";
+    tip.appendChild(el("div", { class: "tvv", text: value }));
+    tip.appendChild(el("div", { class: "tll", text: label }));
+    tip.hidden = false;
+    var w = tip.offsetWidth, h = tip.offsetHeight;
+    var left = Math.min(Math.max(8, x + 12), window.innerWidth - w - 8);
+    var top = y - h - 12;
+    if (top < 8) top = y + 18;
+    tip.style.left = left + "px";
+    tip.style.top = top + "px";
+  }
+  function hideTip() { tip.hidden = true; }
+  function bindTip(node, value, label) {
+    node.addEventListener("pointermove", function (e) { placeTip(value, label, e.clientX, e.clientY); });
+    node.addEventListener("pointerleave", hideTip);
+    node.addEventListener("focus", function () {
+      var r = node.getBoundingClientRect();
+      placeTip(value, label, r.left + r.width / 2, r.top);
+    });
+    node.addEventListener("blur", hideTip);
+  }
+
+  /* ---------- data ---------- */
+  function normalize(d) {
+    if (!d || typeof d !== "object" || !Array.isArray(d.segments)) throw new Error("ไม่พบข้อมูลการซ้อมในไฟล์");
+    var segs = d.segments.filter(function (s) { return s && typeof s.exercise === "string" && own(EX, s.exercise); }).map(function (s) {
+      var alerts = [];
+      if (s.alerts && typeof s.alerts === "object") {
+        Object.keys(s.alerts).forEach(function (k) {
+          var c = Math.max(0, Math.round(num(s.alerts[k], 0)));
+          if (c > 0) alerts.push({ key: String(k), count: c });
+        });
+      }
+      return {
+        exercise: s.exercise,
+        start_t: num(s.start_t, 0),
+        end_t: num(s.end_t, num(s.start_t, 0)),
+        reps: Math.max(0, Math.round(num(s.reps, 0))),
+        plank_seconds: Math.max(0, num(s.plank_seconds, 0)),
+        events: (Array.isArray(s.rep_events) ? s.rep_events : []).map(function (e) {
+          e = e || {};
+          return { t: num(e.t, 0), counted: !!e.counted, min_angle: num(e.min_angle, NaN), flag: !!e.form_flag };
+        }),
+        alerts: alerts,
+        angles: (Array.isArray(s.angles) ? s.angles : []).filter(function (p) {
+          return Array.isArray(p) && isFinite(Number(p[0])) && isFinite(Number(p[1]));
+        }).map(function (p) { return [Number(p[0]), Number(p[1])]; })
+      };
+    });
+    if (!segs.length) throw new Error("ไฟล์นี้ยังไม่มีช่วงการซ้อมที่บันทึกไว้");
+    var count = {}, seen = {};
+    segs.forEach(function (s) { count[s.exercise] = (count[s.exercise] || 0) + 1; });
+    segs.forEach(function (s) {
+      seen[s.exercise] = (seen[s.exercise] || 0) + 1;
+      s.label = EX[s.exercise].th + (count[s.exercise] > 1 ? " ชุด " + seen[s.exercise] : "");
+    });
+    var lastEnd = Math.max.apply(null, segs.map(function (s) { return s.end_t; }));
+    return { started_at: typeof d.started_at === "string" ? d.started_at : null, duration_s: num(d.duration_s, lastEnd), segments: segs };
+  }
+
+  function tally(segs) {
+    var t = { clean: 0, flag: 0, miss: 0, reps: 0, plank: 0, alerts: 0, dur: 0, hasPlank: false };
+    segs.forEach(function (s) {
+      s.events.forEach(function (e) { t[outcome(e)]++; });
+      t.reps += s.reps;
+      t.plank += s.plank_seconds;
+      if (s.exercise === "PLANK") t.hasPlank = true;
+      s.alerts.forEach(function (a) { t.alerts += a.count; });
+      t.dur += Math.max(0, s.end_t - s.start_t);
+    });
+    return t;
+  }
+
+  function currentSegs() {
+    var all = state.data.segments;
+    return state.filter === "all" ? all : all.filter(function (s) { return s.exercise === state.filter; });
+  }
+
+  /* ---------- header + filters ---------- */
+  function renderSource() {
+    var d = state.data, cur = state.sessions[state.idx];
+    $("useSample").hidden = state.source !== "file";
+    if (state.source === "sample") {
+      $("badge").textContent = "ข้อมูลตัวอย่าง";
+      $("srcline").textContent = "ตัวเลขทั้งหมดเป็นข้อมูลจำลอง โหลดไฟล์ผลซ้อมเพื่อดูผลจริง เลือกหลายไฟล์พร้อมกันเพื่อเปรียบเทียบหลายวัน";
+    } else {
+      $("badge").textContent = "ไฟล์ที่โหลดแล้ว";
+      var parts = [];
+      if (state.sessions.length > 1) parts.push(state.sessions.length + " ไฟล์");
+      parts.push(cur.name);
+      var dt = d.started_at ? new Date(d.started_at) : null;
+      if (dt && !isNaN(dt.getTime())) {
+        parts.push("เริ่ม " + dt.toLocaleString("th-TH", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }));
+      }
+      parts.push("ยาว " + fmt(d.duration_s) + " นาที");
+      $("srcline").textContent = parts.join(" · ");
+    }
+  }
+
+  function buildFilters() {
+    var host = $("filters");
+    host.textContent = "";
+    var present = ORDER.filter(function (k) { return state.sessions.some(function (x) { return x.data.segments.some(function (s) { return s.exercise === k; }); }); });
+    [["all", "ทั้งหมด"]].concat(present.map(function (k) { return [k, EX[k].th]; })).forEach(function (p) {
+      var b = el("button", { class: "chip", type: "button", "aria-pressed": String(state.filter === p[0]), text: p[1] });
+      b.addEventListener("click", function () {
+        state.filter = p[0];
+        Array.prototype.forEach.call(host.children, function (c) { c.setAttribute("aria-pressed", "false"); });
+        b.setAttribute("aria-pressed", "true");
+        renderBody();
+      });
+      host.appendChild(b);
+    });
+  }
+
+  /* ---------- KPIs ---------- */
+  function tile(label, value, unit) {
+    var v = el("p", { class: "tv2" }, [String(value)]);
+    if (unit) v.appendChild(el("small", { text: unit }));
+    return el("div", { class: "card tile" }, [el("p", { class: "lbl", text: label }), v]);
+  }
+  function renderKpis(segs) {
+    var t = tally(segs), cycles = t.clean + t.flag + t.miss;
+    var host = $("kpis");
+    host.textContent = "";
+    host.appendChild(el("div", { class: "card hero" }, [
+      el("p", { class: "lbl", text: state.sessions.length > 1 ? "ท่าถูกต้อง · " + state.sessions[state.idx].full : "ท่าถูกต้อง" }),
+      el("p", { class: "hv", text: cycles ? Math.round(t.clean / cycles * 100) + "%" : "–" }),
+      el("p", { class: "hs", text: cycles ? "ถูกต้อง " + t.clean + " จาก " + cycles + " ครั้งที่ทำจนจบ" : "ไม่มีครั้งที่ทำจนจบในตัวกรองนี้" })
+    ]));
+    host.appendChild(tile("นับได้", t.reps, "ครั้ง"));
+    host.appendChild(tile("เวลาซ้อม", fmt(t.dur), "นาที"));
+    host.appendChild(tile("แพลงก์ถือท่าถูก", t.hasPlank ? Math.round(t.plank) : "–", t.hasPlank ? "วินาที" : ""));
+    host.appendChild(tile("แจ้งเตือนท่าผิด", t.alerts, "ครั้ง"));
+  }
+
+  /* ---------- quality bars ---------- */
+  function renderLegend() {
+    ["legend", "legend2"].forEach(function (id) {
+      var host = $(id);
+      host.textContent = "";
+      ["clean", "flag", "miss"].forEach(function (k) {
+        host.appendChild(el("span", {}, [el("i", { class: "sw q-" + k }), OUT[k].label]));
+      });
+    });
+  }
+  function fitBarLabels() {
+    Array.prototype.forEach.call(document.querySelectorAll(".qseg"), function (g) {
+      g.textContent = g.offsetWidth >= 28 ? g.getAttribute("data-n") : "";
+    });
+  }
+  function renderQuality(segs) {
+    var host = $("quality");
+    host.textContent = "";
+    var rows = segs.filter(function (s) { return s.events.length; });
+    if (!rows.length) {
+      host.appendChild(el("p", { class: "empty", text: "ท่านี้ไม่ได้นับเป็นครั้ง (แพลงก์วัดเป็นเวลา)" }));
+      return;
+    }
+    var max = Math.max.apply(null, rows.map(function (s) { return s.events.length; }));
+    rows.forEach(function (s) {
+      var c = { clean: 0, flag: 0, miss: 0 };
+      s.events.forEach(function (e) { c[outcome(e)]++; });
+      var total = s.events.length;
+      var bar = el("div", { class: "qbar" });
+      bar.style.width = (total / max * 100) + "%";
+      ["clean", "flag", "miss"].forEach(function (k) {
+        if (!c[k]) return;
+        var seg = el("div", { class: "qseg q-" + k, tabindex: "0", role: "img", "data-n": String(c[k]),
+          "aria-label": s.label + ": " + OUT[k].label + " " + c[k] + " ครั้ง" });
+        seg.style.flexGrow = String(c[k]);
+        seg.style.flexBasis = "0px";
+        bindTip(seg, c[k] + " ครั้ง", s.label + " · " + OUT[k].label + " · " + Math.round(c[k] / total * 100) + "%");
+        bar.appendChild(seg);
+      });
+      host.appendChild(el("div", { class: "qrow" }, [
+        el("div", { class: "qlbl", text: s.label }),
+        el("div", { class: "qtrack" }, [bar]),
+        el("div", { class: "qtot", text: String(total) })
+      ]));
+    });
+    fitBarLabels();
+  }
+
+  /* ---------- alerts ---------- */
+  function renderAlerts(segs) {
+    var host = $("alerts"), adv = $("advice");
+    host.textContent = "";
+    adv.textContent = "";
+    adv.hidden = true;
+    var map = new Map();
+    segs.forEach(function (s) {
+      s.alerts.forEach(function (a) {
+        var k = s.exercise + "|" + a.key;
+        if (!map.has(k)) map.set(k, { ex: s.exercise, key: a.key, count: 0 });
+        map.get(k).count += a.count;
+      });
+    });
+    var list = Array.from(map.values()).sort(function (a, b) { return b.count - a.count; });
+    if (!list.length) {
+      host.appendChild(el("p", { class: "empty", text: "ไม่มีการแจ้งเตือนท่าผิดในช่วงนี้" }));
+      return;
+    }
+    var max = list[0].count;
+    list.forEach(function (a) {
+      var info = own(ALERTS, a.key) ? ALERTS[a.key] : null;
+      var name = info ? info[0] : a.key;
+      var fill = el("div", { class: "afill", tabindex: "0", role: "img", "aria-label": name + " " + a.count + " ครั้ง" });
+      fill.style.width = "calc((100% - 36px) * " + (a.count / max) + ")";
+      bindTip(fill, a.count + " ครั้ง", name + " · " + EX[a.ex].th);
+      host.appendChild(el("div", { class: "arow" }, [
+        el("div", { class: "aname" }, [name, el("span", { class: "aex", text: EX[a.ex].th })]),
+        el("div", { class: "abar" }, [fill, el("span", { class: "aval", text: String(a.count) })])
+      ]));
+    });
+    var top = list[0], topInfo = own(ALERTS, top.key) ? ALERTS[top.key] : null;
+    adv.appendChild(document.createTextNode("ควรปรับก่อน: "));
+    adv.appendChild(el("strong", { text: topInfo ? topInfo[0] : top.key }));
+    adv.appendChild(document.createTextNode(" (" + EX[top.ex].th + ", " + top.count + " ครั้ง)" + (topInfo ? " " + topInfo[1] : "")));
+    adv.hidden = false;
+  }
+
+  /* ---------- angle traces ---------- */
+  function drawTrace(host, s) {
+    host.textContent = "";
+    var ex = EX[s.exercise], pts = s.angles;
+    if (pts.length < 2) {
+      host.appendChild(el("p", { class: "empty", text: "ไม่มีข้อมูลมุมในช่วงนี้" }));
+      return;
+    }
+    var W = Math.max(240, Math.floor(host.clientWidth) || 320), H = 200;
+    var m = { l: 36, r: 12, t: 12, b: 26 };
+    var pw = W - m.l - m.r, ph = H - m.t - m.b;
+    var t0 = s.start_t, t1 = Math.max(s.end_t, pts[pts.length - 1][0], t0 + 1);
+    var angs = pts.map(function (p) { return p[1]; });
+    var amin = Math.min.apply(null, angs), amax = Math.max.apply(null, angs);
+    var yMin = Math.max(0, Math.floor((Math.min(ex.target, amin) - 8) / 20) * 20), yMax = 185;
+    function X(t) { return m.l + (t - t0) / (t1 - t0) * pw; }
+    function Y(a) { return m.t + (1 - (a - yMin) / (yMax - yMin)) * ph; }
+
+    var svg = sv("svg", { width: W, height: H, viewBox: "0 0 " + W + " " + H, role: "img",
+      "aria-label": ex.angle + "ตลอดท่า" + ex.th + " ต่ำสุด " + Math.round(amin) + " องศา สูงสุด " + Math.round(amax) + " องศา" }, host);
+
+    var ystep = (180 - yMin) > 100 ? 40 : 20;
+    for (var v = Math.ceil(yMin / ystep) * ystep; v <= 180; v += ystep) {
+      sv("line", { class: "grid", x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v) }, svg);
+      var yt = sv("text", { class: "axt", x: m.l - 6, y: Y(v) + 4, "text-anchor": "end" }, svg);
+      yt.textContent = v + "°";
+    }
+    sv("line", { class: "axis", x1: m.l, x2: W - m.r, y1: m.t + ph, y2: m.t + ph }, svg);
+    var dur = t1 - t0, steps = [5, 10, 15, 20, 30, 60, 120, 300];
+    var xs = 600;
+    for (var i = 0; i < steps.length; i++) { if (dur / steps[i] <= 6) { xs = steps[i]; break; } }
+    for (var k = 0; k <= dur + 0.001; k += xs) {
+      var xx = X(t0 + k), near = xx > W - m.r - 14;
+      var xt = sv("text", { class: "axt", x: xx, y: H - 8, "text-anchor": near ? "end" : (k === 0 ? "start" : "middle") }, svg);
+      xt.textContent = fmt(k);
+    }
+
+    var overlay = sv("rect", { x: m.l, y: m.t, width: pw, height: ph, fill: "transparent" }, svg);
+
+    sv("line", { class: "ref", x1: m.l, x2: W - m.r, y1: Y(ex.target), y2: Y(ex.target) }, svg);
+
+    var d = pts.map(function (p, j) { return (j ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }).join(" ");
+    sv("path", { class: "ln", d: d }, svg);
+
+    var vl = sv("line", { class: "xh", y1: m.t, y2: m.t + ph, visibility: "hidden" }, svg);
+    var dot = sv("circle", { class: "xd", r: 4, visibility: "hidden" }, svg);
+    function hideCross() { vl.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); }
+
+    overlay.addEventListener("pointermove", function (e) {
+      var r = svg.getBoundingClientRect();
+      var x = (e.clientX - r.left) * (W / r.width);
+      var t = t0 + (x - m.l) / pw * (t1 - t0);
+      var lo = 0, hi = pts.length - 1;
+      while (hi - lo > 1) { var mid = (lo + hi) >> 1; if (pts[mid][0] < t) lo = mid; else hi = mid; }
+      var j = Math.abs(pts[lo][0] - t) <= Math.abs(pts[hi][0] - t) ? lo : hi;
+      var p = pts[j];
+      vl.setAttribute("x1", X(p[0])); vl.setAttribute("x2", X(p[0]));
+      dot.setAttribute("cx", X(p[0])); dot.setAttribute("cy", Y(p[1]));
+      vl.setAttribute("visibility", "visible"); dot.setAttribute("visibility", "visible");
+      placeTip(Math.round(p[1]) + "°", ex.angle + " · " + fmt(p[0] - t0), e.clientX, e.clientY);
+    });
+    overlay.addEventListener("pointerleave", function () { hideCross(); hideTip(); });
+
+    var prev = t0;
+    s.events.forEach(function (e, idx) {
+      var best = -1, bv = Infinity;
+      pts.forEach(function (p, j) { if (p[0] > prev - 0.001 && p[0] <= e.t + 0.001 && p[1] < bv) { bv = p[1]; best = j; } });
+      prev = e.t;
+      if (best < 0) return;
+      var cx = X(pts[best][0]), cy = Y(pts[best][1]), k2 = outcome(e);
+      sv("circle", { class: "mk m-" + k2, cx: cx, cy: cy, r: 5 }, svg);
+      var hit = sv("circle", { cx: cx, cy: cy, r: 12, fill: "transparent" }, svg);
+      hit.addEventListener("pointerenter", hideCross);
+      bindTip(hit, Math.round(isFinite(e.min_angle) ? e.min_angle : bv) + "°", "ครั้งที่ " + (idx + 1) + " · " + OUT[k2].label);
+    });
+  }
+
+  function renderTraces(segs) {
+    var host = $("traces");
+    host.textContent = "";
+    traceJobs = [];
+    segs.forEach(function (s) {
+      var dur = Math.max(0, s.end_t - s.start_t);
+      var sub = fmt(s.start_t) + "–" + fmt(s.end_t) + " · " + (s.exercise === "PLANK"
+        ? "ถือท่าถูก " + Math.round(s.plank_seconds) + " วิ จาก " + Math.round(dur) + " วิ"
+        : "นับได้ " + s.reps + " ครั้ง");
+      var plot = el("div", { class: "plot" });
+      host.appendChild(el("div", { class: "card" }, [
+        el("div", { class: "thead" }, [
+          el("div", {}, [el("h3", { text: s.label }), el("p", { class: "tsub", text: sub })]),
+          el("span", { class: "refkey" }, [el("i"), "เกณฑ์ " + (EX[s.exercise].dir === "max" ? "≤" : "≥") + " " + EX[s.exercise].target + "°"])
+        ]),
+        plot
+      ]));
+      traceJobs.push([plot, s]);
+    });
+    redrawTraces();
+  }
+  function redrawTraces() { traceJobs.forEach(function (j) { drawTrace(j[0], j[1]); }); }
+
+  /* ---------- log table ---------- */
+  function renderLog(segs) {
+    var host = $("logtable");
+    host.textContent = "";
+    var rows = [];
+    segs.forEach(function (s) { s.events.forEach(function (e, i) { rows.push({ s: s, e: e, i: i }); }); });
+    if (!rows.length) {
+      host.appendChild(el("p", { class: "empty", text: "ไม่มีครั้งที่ทำจนจบในตัวกรองนี้" }));
+      return;
+    }
+    var thead = el("thead", {}, [el("tr", {}, [
+      el("th", { text: "ท่า" }), el("th", { class: "num", text: "ครั้งที่" }),
+      el("th", { class: "num", text: "เวลา" }), el("th", { class: "num", text: "มุมต่ำสุด" }), el("th", { text: "ผล" })
+    ])]);
+    var tbody = el("tbody");
+    rows.forEach(function (r) {
+      var k = outcome(r.e);
+      tbody.appendChild(el("tr", {}, [
+        el("td", { text: r.s.label }),
+        el("td", { class: "num", text: String(r.i + 1) }),
+        el("td", { class: "num", text: fmt(r.e.t) }),
+        el("td", { class: "num", text: isFinite(r.e.min_angle) ? Math.round(r.e.min_angle) + "°" : "–" }),
+        el("td", {}, [el("span", { class: "pill" }, [el("span", { class: "ic " + k, text: OUT[k].icon }), OUT[k].label])])
+      ]));
+    });
+    host.appendChild(el("table", {}, [thead, tbody]));
+  }
+
+  /* ---------- multi-day comparison ---------- */
+  function sessionMetric(sess, filter) {
+    var segs = filter === "all" ? sess.data.segments : sess.data.segments.filter(function (s) { return s.exercise === filter; });
+    var t = tally(segs), cycles = t.clean + t.flag + t.miss;
+    return { t: t, cycles: cycles, pct: cycles ? t.clean / cycles * 100 : null, plank: t.hasPlank ? t.plank : null };
+  }
+  function niceStep(v) {
+    if (!(v > 0)) return 1;
+    var raw = v / 4, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = mag;
+    [1, 2, 2.5, 5, 10].some(function (f) { step = f * mag; return step >= raw; });
+    return step;
+  }
+  function tickText(v) { return String(Math.round(v * 10) / 10); }
+  function trendBox(host) {
+    var W = Math.max(240, Math.floor(host.clientWidth) || 320), H = 190, m = { l: 40, r: 24, t: 18, b: 26 };
+    return { W: W, H: H, m: m, pw: W - m.l - m.r, ph: H - m.t - m.b };
+  }
+  function xLabels(svg, b, labels, xOf) {
+    var every = Math.ceil(labels.length / 8);
+    labels.forEach(function (lb, i) {
+      if (i % every) return;
+      var t = sv("text", { class: "axt", x: xOf(i), y: b.H - 8, "text-anchor": "middle" }, svg);
+      t.textContent = lb;
+    });
+  }
+
+  function drawLine(host, labels, vals, o) {
+    host.textContent = "";
+    var ok = vals.filter(function (v) { return v !== null; });
+    if (ok.length < 2) {
+      host.appendChild(el("p", { class: "empty", text: "ต้องมีอย่างน้อย 2 วันที่มีข้อมูลท่านี้ จึงจะเทียบกันได้" }));
+      return;
+    }
+    var n = vals.length, b = trendBox(host), m = b.m;
+    var hi = Math.max.apply(null, ok), tstep = o.fixedMax ? 25 : niceStep(hi);
+    var yMax = o.fixedMax || tstep * Math.ceil(hi / tstep);
+    function X(i) { return m.l + (n === 1 ? b.pw / 2 : i / (n - 1) * b.pw); }
+    function Y(v) { return m.t + (1 - v / yMax) * b.ph; }
+    var svg = sv("svg", { width: b.W, height: b.H, viewBox: "0 0 " + b.W + " " + b.H, role: "img", "aria-label": o.aria }, host);
+    for (var v = 0; v <= yMax + 0.001; v += tstep) {
+      sv("line", { class: "grid", x1: m.l, x2: b.W - m.r, y1: Y(v), y2: Y(v) }, svg);
+      var yt = sv("text", { class: "axt", x: m.l - 6, y: Y(v) + 4, "text-anchor": "end" }, svg);
+      yt.textContent = tickText(v) + o.unit;
+    }
+    sv("line", { class: "axis", x1: m.l, x2: b.W - m.r, y1: Y(0), y2: Y(0) }, svg);
+    xLabels(svg, b, labels, X);
+    var overlay = sv("rect", { class: "hot", x: m.l - 8, y: m.t, width: b.pw + 16, height: b.ph, fill: "transparent" }, svg);
+    var d = "", pen = false;
+    vals.forEach(function (val, i) {
+      if (val === null) { pen = false; return; }
+      d += (pen ? "L" : "M") + X(i).toFixed(1) + " " + Y(val).toFixed(1) + " ";
+      pen = true;
+    });
+    sv("path", { class: "ln", d: d }, svg);
+    var vl = sv("line", { class: "xh", y1: m.t, y2: m.t + b.ph, visibility: "hidden" }, svg);
+    vals.forEach(function (val, i) {
+      if (val === null) return;
+      if (i === o.sel) sv("circle", { class: "selring", cx: X(i), cy: Y(val), r: 10 }, svg);
+      sv("circle", { class: "tp", cx: X(i), cy: Y(val), r: i === o.sel ? 6 : 5 }, svg);
+    });
+    var li = n - 1;
+    while (vals[li] === null) li--;
+    var ly = Y(vals[li]) - 14;
+    if (ly < m.t) ly = Y(vals[li]) + 22;
+    var lt = sv("text", { class: "vlt", x: X(li), y: ly, "text-anchor": "middle" }, svg);
+    lt.textContent = o.fmt(vals[li]);
+
+    function nearest(clientX) {
+      var r = svg.getBoundingClientRect(), x = (clientX - r.left) * (b.W / (r.width || b.W)), best = -1, bd = Infinity;
+      vals.forEach(function (val, i) {
+        if (val === null) return;
+        var dd = Math.abs(X(i) - x);
+        if (dd < bd) { bd = dd; best = i; }
+      });
+      return best;
+    }
+    overlay.addEventListener("pointermove", function (e) {
+      var i = nearest(e.clientX);
+      if (i < 0) return;
+      vl.setAttribute("x1", X(i)); vl.setAttribute("x2", X(i)); vl.setAttribute("visibility", "visible");
+      placeTip(o.tipV(i), o.tipL(i), e.clientX, e.clientY);
+    });
+    overlay.addEventListener("pointerleave", function () { vl.setAttribute("visibility", "hidden"); hideTip(); });
+    overlay.addEventListener("click", function (e) { var i = nearest(e.clientX); if (i >= 0) o.onSelect(i); });
+    vals.forEach(function (val, i) {
+      if (val === null) return;
+      var f = sv("circle", { class: "kf", cx: X(i), cy: Y(val), r: 12, fill: "transparent", tabindex: "0", role: "button", "aria-label": o.ariaAt(i) }, svg);
+      f.addEventListener("focus", function () { var r = f.getBoundingClientRect(); placeTip(o.tipV(i), o.tipL(i), r.left + r.width / 2, r.top); });
+      f.addEventListener("blur", hideTip);
+      f.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); o.onSelect(i); } });
+    });
+  }
+
+  function drawColumns(host, labels, ms, o) {
+    host.textContent = "";
+    var n = ms.length, mx = Math.max.apply(null, ms.map(function (x) { return x.cycles; }));
+    if (!(mx > 0)) {
+      host.appendChild(el("p", { class: "empty", text: "ยังไม่มีครั้งที่ทำจนจบ" }));
+      return;
+    }
+    var b = trendBox(host), m = b.m, tstep = niceStep(mx), yMax = tstep * Math.ceil(mx / tstep);
+    var band = b.pw / n, bw = Math.min(24, band * 0.6);
+    function Xc(i) { return m.l + band * (i + 0.5); }
+    function Y(v) { return m.t + (1 - v / yMax) * b.ph; }
+    var svg = sv("svg", { width: b.W, height: b.H, viewBox: "0 0 " + b.W + " " + b.H, role: "img", "aria-label": o.aria }, host);
+    for (var v = 0; v <= yMax + 0.001; v += tstep) {
+      sv("line", { class: "grid", x1: m.l, x2: b.W - m.r, y1: Y(v), y2: Y(v) }, svg);
+      var yt = sv("text", { class: "axt", x: m.l - 6, y: Y(v) + 4, "text-anchor": "end" }, svg);
+      yt.textContent = tickText(v);
+    }
+    sv("rect", { class: "selwash", x: m.l + band * o.sel, y: m.t, width: band, height: b.ph }, svg);
+    ms.forEach(function (x, i) {
+      var hit = sv("rect", { class: "hot", x: m.l + band * i, y: m.t, width: band, height: b.ph, fill: "transparent" }, svg);
+      hit.addEventListener("click", function () { o.onSelect(i); });
+    });
+    sv("line", { class: "axis", x1: m.l, x2: b.W - m.r, y1: Y(0), y2: Y(0) }, svg);
+    xLabels(svg, b, labels, Xc);
+    ms.forEach(function (x, i) {
+      var kinds = ["clean", "flag", "miss"].filter(function (k) { return x.t[k] > 0; });
+      var y = Y(0), left = Xc(i) - bw / 2;
+      kinds.forEach(function (k, idx) {
+        var h = x.t[k] / yMax * b.ph, hh = Math.max(2, h - (idx > 0 ? 2 : 0)), yy = y - h, node;
+        if (idx === kinds.length - 1) {
+          var r = Math.min(4, hh / 2);
+          node = sv("path", { class: "col col-" + k, d: "M" + left + " " + (yy + hh) + " V" + (yy + r) + " a" + r + " " + r + " 0 0 1 " + r + " " + (-r) + " H" + (left + bw - r) + " a" + r + " " + r + " 0 0 1 " + r + " " + r + " V" + (yy + hh) + " Z" }, svg);
+        } else {
+          node = sv("rect", { class: "col col-" + k, x: left, y: yy, width: bw, height: hh }, svg);
+        }
+        node.setAttribute("tabindex", "0");
+        node.setAttribute("role", "button");
+        node.setAttribute("aria-label", o.full(i) + ": " + OUT[k].label + " " + x.t[k] + " ครั้ง");
+        bindTip(node, x.t[k] + " ครั้ง", OUT[k].label + " · " + o.full(i));
+        node.addEventListener("click", function () { o.onSelect(i); });
+        node.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); o.onSelect(i); } });
+        y -= h;
+      });
+      if (n <= 10) {
+        var tl = sv("text", { class: "vlt", x: Xc(i), y: Y(x.cycles) - 6, "text-anchor": "middle" }, svg);
+        tl.textContent = String(x.cycles);
+      }
+    });
+  }
+
+  function renderTrend() {
+    var sec = $("trend"), n = state.sessions.length;
+    if (n < 2) { sec.hidden = true; return; }
+    sec.hidden = false;
+    var plankMode = state.filter === "PLANK";
+    var labels = state.sessions.map(function (s) { return s.label; });
+    var ms = state.sessions.map(function (s) { return sessionMetric(s, state.filter); });
+    var vals = ms.map(function (x) { return plankMode ? x.plank : x.pct; });
+    var f1 = function (v) { return plankMode ? Math.round(v) + " วิ" : Math.round(v) + "%"; };
+    $("trendsub").textContent = "เทียบ " + n + " วันที่ซ้อม คลิกที่จุดหรือแท่งเพื่อดูรายละเอียดของวันนั้นด้านล่าง";
+    $("trh1").textContent = plankMode ? "เวลาแพลงก์ที่ถือท่าถูก" : "ท่าถูกต้อง";
+    var idx = [];
+    vals.forEach(function (v, i) { if (v !== null) idx.push(i); });
+    var note = "";
+    if (idx.length >= 2) {
+      var a = vals[idx[0]], z = vals[idx[idx.length - 1]], diff = Math.round(z) - Math.round(a);
+      note = "จาก " + f1(a) + " เป็น " + f1(z) + " (" + (diff > 0 ? "+" : diff < 0 ? "−" : "±") + Math.abs(diff) + (plankMode ? " วินาที" : " จุด") + ") ตั้งแต่ " + state.sessions[idx[0]].label;
+    }
+    $("trs1").textContent = note;
+    drawLine($("trend1"), labels, vals, {
+      fixedMax: plankMode ? 0 : 100,
+      unit: plankMode ? "" : "%",
+      fmt: f1,
+      sel: state.idx,
+      aria: plankMode ? "เวลาแพลงก์ที่ถือท่าถูกในแต่ละวัน" : "เปอร์เซ็นต์ท่าถูกต้องในแต่ละวัน",
+      ariaAt: function (i) { return state.sessions[i].full + ": " + f1(vals[i]); },
+      tipV: function (i) { return f1(vals[i]); },
+      tipL: function (i) { return state.sessions[i].full + (plankMode ? "" : " · " + ms[i].t.clean + " จาก " + ms[i].cycles + " ครั้ง"); },
+      onSelect: selectSession
+    });
+    $("trend2card").hidden = plankMode;
+    $("trendgrid").classList.toggle("one", plankMode);
+    if (!plankMode) {
+      drawColumns($("trend2"), labels, ms, {
+        sel: state.idx,
+        aria: "จำนวนครั้งที่ทำจนจบในแต่ละวัน แยกตามผล",
+        full: function (i) { return state.sessions[i].full; },
+        onSelect: selectSession
+      });
+    }
+  }
+
+  /* ---------- orchestration ---------- */
+  function renderBody() {
+    hideTip();
+    renderTrend();
+    var segs = currentSegs();
+    renderKpis(segs);
+    renderQuality(segs);
+    renderAlerts(segs);
+    renderTraces(segs);
+    renderLog(segs);
+  }
+  function buildPicker() {
+    var sel = $("sess");
+    sel.textContent = "";
+    state.sessions.forEach(function (s, i) { sel.appendChild(el("option", { value: String(i), text: s.full })); });
+    sel.value = String(state.idx);
+    $("picker").hidden = state.sessions.length < 2;
+  }
+  function selectSession(i) {
+    state.idx = i;
+    state.data = state.sessions[i].data;
+    $("sess").value = String(i);
+    renderSource();
+    renderBody();
+  }
+  function loadMany(items, source) {
+    var list = items.map(function (it) {
+      var when = it.data.started_at ? new Date(it.data.started_at) : null;
+      if (when && isNaN(when.getTime())) when = null;
+      return { name: it.name || "", data: it.data, when: when };
+    });
+    if (list.every(function (s) { return s.when; })) list.sort(function (a, b) { return a.when - b.when; });
+    list.forEach(function (s) {
+      var day = s.when ? s.when.toLocaleDateString("th-TH", { day: "numeric", month: "short" }) : (s.name || "").replace(/\.json$/i, "");
+      s.time = s.when ? s.when.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" }) : "";
+      s.label = day;
+      s.full = s.time ? day + " " + s.time : day;
+    });
+    var cnt = Object.create(null);
+    list.forEach(function (s) { cnt[s.label] = (cnt[s.label] || 0) + 1; });
+    list.forEach(function (s) { if (cnt[s.label] > 1 && s.time) s.label = s.full; });
+    state.sessions = list;
+    state.idx = list.length - 1;
+    state.data = list[state.idx].data;
+    state.source = source;
+    state.filter = "all";
+    renderSource();
+    buildPicker();
+    buildFilters();
+    renderLegend();
+    renderBody();
+  }
+  function loadSample() {
+    var arr = JSON.parse($("sample").textContent);
+    loadMany(arr.map(function (d) { return { name: "", data: normalize(d) }; }), "sample");
+  }
+  function showError(msg) { var e = $("err"); e.textContent = msg; e.hidden = false; }
+  function clearError() { $("err").hidden = true; }
+
+  function readFile(f) {
+    return new Promise(function (resolve) {
+      var r = new FileReader();
+      r.onload = function () {
+        try { resolve({ ok: true, name: f.name, data: normalize(JSON.parse(String(r.result))) }); }
+        catch (err) { resolve({ ok: false, name: f.name, msg: err && err.message ? err.message : "รูปแบบไม่ถูกต้อง" }); }
+      };
+      r.onerror = function () { resolve({ ok: false, name: f.name, msg: "เปิดไฟล์ไม่ได้" }); };
+      r.readAsText(f);
+    });
+  }
+  $("file").addEventListener("change", function (ev) {
+    var files = Array.prototype.slice.call(ev.target.files || []);
+    if (!files.length) return;
+    Promise.all(files.map(readFile)).then(function (rs) {
+      var ok = rs.filter(function (x) { return x.ok; }), bad = rs.filter(function (x) { return !x.ok; });
+      if (!ok.length) {
+        showError("อ่านไฟล์ไม่ได้: " + bad.map(function (x) { return x.name + " (" + x.msg + ")"; }).join(", ") + ". ใช้ไฟล์ session_*.json ที่โปรแกรมตรวจท่าสร้างไว้ในโฟลเดอร์ sessions");
+        return;
+      }
+      if (bad.length) showError("ข้ามไฟล์ที่อ่านไม่ได้: " + bad.map(function (x) { return x.name; }).join(", "));
+      else clearError();
+      loadMany(ok, "file");
+    });
+    ev.target.value = "";
+  });
+  $("useSample").addEventListener("click", function () { clearError(); loadSample(); });
+  $("sess").addEventListener("change", function (e) { selectSession(Number(e.target.value)); });
+
+  var resizeTimer = null;
+  var lastW = 0;
+  function onResize() {
+    var w = document.querySelector(".wrap").clientWidth;
+    if (w === lastW) return;
+    lastW = w;
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { redrawTraces(); fitBarLabels(); renderTrend(); }, 80);
+  }
+  if (window.ResizeObserver) new ResizeObserver(onResize).observe(document.querySelector(".wrap"));
+  else window.addEventListener("resize", onResize);
+
+  loadSample();
+})();
+</script>
+
+</body></html>
